@@ -1,0 +1,175 @@
+import express from 'express';
+import cors from 'cors';
+import {
+  LAW_METADATA,
+  NATIONAL_QUEUE_DATA,
+  PROJECTS_CATALOG,
+  ROLLOUT_MILESTONES,
+  type DashboardPayload,
+  type EnrichedProject,
+  type SyncStatus,
+} from '../../shared/baajaCatalog.js';
+import {
+  loadSyncCache,
+  runFederalRegisterSync,
+  type SyncCacheFile,
+} from './federalRegister.js';
+
+const PORT = Number(process.env.PORT || 3001);
+const SYNC_INTERVAL_MS = Number(process.env.SYNC_INTERVAL_MS || 6 * 60 * 60 * 1000); // 6 hours
+const SYNC_SECRET = process.env.SYNC_SECRET || '';
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || '*';
+
+const app = express();
+app.use(
+  cors({
+    origin: FRONTEND_ORIGIN === '*' ? true : FRONTEND_ORIGIN.split(',').map((s) => s.trim()),
+  })
+);
+app.use(express.json());
+
+let cache: SyncCacheFile = {
+  lastSyncedAt: null,
+  source: 'Federal Register Official API (federalregister.gov)',
+  feed: [],
+  projectFilings: {},
+};
+
+let isSyncing = false;
+let lastError: string | null = null;
+let lastManualSyncMs = 0;
+
+function getSyncStatus(): SyncStatus {
+  return {
+    lastSyncedAt: cache.lastSyncedAt,
+    source: cache.source,
+    feedCount: cache.feed.length,
+    matchedProjectsCount: Object.keys(cache.projectFilings).length,
+    isSyncing,
+    lastError,
+  };
+}
+
+function getEnrichedProjects(): EnrichedProject[] {
+  return PROJECTS_CATALOG.map((p) => ({
+    ...p,
+    liveFilings: cache.projectFilings[p.id] ?? [],
+  }));
+}
+
+async function performSync(reason: string): Promise<SyncStatus> {
+  if (isSyncing) return getSyncStatus();
+  isSyncing = true;
+  lastError = null;
+  console.log(`[sync] Starting Federal Register sync (${reason})...`);
+  try {
+    const res = await runFederalRegisterSync();
+    cache = res.cache;
+    console.log(
+      `[sync] Complete: ${res.status.feedCount} feed filings, ${res.status.matchedProjectsCount}/${PROJECTS_CATALOG.length} projects matched.`
+    );
+    return res.status;
+  } catch (err) {
+    lastError = err instanceof Error ? err.message : String(err);
+    console.error(`[sync] Failed: ${lastError}`);
+    return getSyncStatus();
+  } finally {
+    isSyncing = false;
+  }
+}
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'baaja-tracker-api',
+    uptimeSeconds: Math.round(process.uptime()),
+    sync: getSyncStatus(),
+  });
+});
+
+app.get('/api/dashboard', (_req, res) => {
+  const payload: DashboardPayload = {
+    law: LAW_METADATA,
+    queue: NATIONAL_QUEUE_DATA,
+    sync: getSyncStatus(),
+    projects: getEnrichedProjects(),
+    feed: cache.feed,
+    milestones: ROLLOUT_MILESTONES,
+  };
+  res.json(payload);
+});
+
+app.get('/api/projects', (req, res) => {
+  const category = typeof req.query.category === 'string' ? req.query.category : null;
+  const state = typeof req.query.state === 'string' ? req.query.state.toUpperCase() : null;
+  let items = getEnrichedProjects();
+  if (category && category !== 'all') {
+    items = items.filter((p) => p.category === category);
+  }
+  if (state) {
+    items = items.filter((p) => p.states.includes(state));
+  }
+  res.json({ count: items.length, sync: getSyncStatus(), projects: items });
+});
+
+app.get('/api/projects/:id', (req, res) => {
+  const item = getEnrichedProjects().find((p) => p.id === req.params.id);
+  if (!item) {
+    res.status(404).json({ error: 'Project not found' });
+    return;
+  }
+  res.json(item);
+});
+
+app.get('/api/feed', (req, res) => {
+  const agency = typeof req.query.agency === 'string' ? req.query.agency.toLowerCase() : null;
+  let items = cache.feed;
+  if (agency && agency !== 'all') {
+    items = items.filter((f) => f.agency.toLowerCase().includes(agency));
+  }
+  res.json({ count: items.length, sync: getSyncStatus(), feed: items });
+});
+
+app.post('/api/sync', async (req, res) => {
+  const providedSecret = req.header('x-sync-secret') || '';
+  const isAuthorizedCron = Boolean(SYNC_SECRET && providedSecret === SYNC_SECRET);
+
+  // Allow Render Cron Job anytime with secret; throttle public UI refresh to 60s
+  if (!isAuthorizedCron) {
+    const elapsed = Date.now() - lastManualSyncMs;
+    if (elapsed < 60_000 && cache.lastSyncedAt) {
+      res.json({
+        skipped: true,
+        message: 'Recently synced; returning cached live Federal Register data.',
+        sync: getSyncStatus(),
+      });
+      return;
+    }
+    lastManualSyncMs = Date.now();
+  }
+
+  const status = await performSync(isAuthorizedCron ? 'render-cron' : 'manual-ui');
+  res.json({ skipped: false, sync: status });
+});
+
+async function bootstrap() {
+  cache = await loadSyncCache();
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`[api] BAAJA Tracker API listening on http://0.0.0.0:${PORT}`);
+  });
+
+  // Trigger initial live sync on startup if cache is missing or older than 1 hour
+  const cacheAgeMs = cache.lastSyncedAt
+    ? Date.now() - new Date(cache.lastSyncedAt).getTime()
+    : Infinity;
+  if (cacheAgeMs > 60 * 60 * 1000) {
+    void performSync('startup');
+  }
+
+  // Built-in background refresh every 6 hours (complements Render Cron Job)
+  setInterval(() => {
+    void performSync('interval-cron');
+  }, SYNC_INTERVAL_MS);
+}
+
+void bootstrap();
