@@ -19,6 +19,7 @@ import { SourcesModal } from './components/SourcesModal';
 import { StateSummaryPanel } from './components/StateSummaryPanel';
 import { ExportMenu } from './components/ExportMenu';
 import { StatutesView } from './components/StatutesView';
+import { AiChatDrawer } from './components/AiChatDrawer';
 
 type TabId = 'projects' | 'statutes' | 'feed' | 'timeline';
 
@@ -81,8 +82,8 @@ export default function App() {
     return s.size;
   }, [data.projects]);
 
-  const daysToFercRule = useMemo(() => {
-    const target = new Date('2027-03-03T12:00:00Z');
+  const daysToNextDeadline = useMemo(() => {
+    const target = new Date('2027-01-15T12:00:00Z');
     const now = new Date(
       Date.UTC(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0, 0)
     );
@@ -153,14 +154,9 @@ export default function App() {
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#EFECE6]">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
           {/* Brand */}
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-serif-editorial text-lg font-semibold tracking-tight text-[#111315]">
-              BAAJA Tracker
-            </span>
-            <span className="font-mono-tabular text-[11px] text-[#8A8E94] hidden sm:inline">
-              P.L. 119-155
-            </span>
-          </div>
+          <span className="font-serif-editorial text-lg font-semibold tracking-tight text-[#111315]">
+            BAAJA Tracker
+          </span>
 
           {/* Minimal Underline Tabs */}
           <nav className="flex items-center gap-6 h-full" aria-label="Views">
@@ -222,28 +218,21 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 pt-7 pb-16 space-y-7">
-        {/* Clean Editorial Hero + Borderless Metrics */}
+        {/* Minimal Editorial Hero + Borderless Metrics */}
         {activeTab === 'projects' && (
-          <section className="space-y-5">
-            <div className="max-w-2xl space-y-1.5">
-              <h1 className="font-serif-editorial text-3xl sm:text-[34px] font-medium tracking-tight text-[#111315] leading-[1.15]">
-                How BAAJA is reshaping U.S. infrastructure projects.
-              </h1>
-              <p className="text-sm text-[#666A70] leading-relaxed">
-                Tracking major federal energy, transmission, mining, and AI data center projects
-                under the Bipartisan American Affordability &amp; Jobs Act (signed Dec 3, 2026),
-                paired with live U.S. Federal Register filings.
-              </p>
-            </div>
+          <section className="space-y-4">
+            <h1 className="font-serif-editorial text-3xl sm:text-[34px] font-medium tracking-tight text-[#111315] leading-tight">
+              U.S. Projects Under BAAJA
+            </h1>
 
             {/* 4 Borderless Inline Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-4 border-t border-[#EFECE6]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-3.5 border-t border-[#EFECE6]">
               <div>
                 <div className="font-mono-tabular text-2xl font-semibold text-[#111315]">
                   {data.projects.length}
                 </div>
                 <div className="text-xs text-[#666A70] mt-0.5">
-                  Flagship projects across {stateCount} states
+                  Projects · {stateCount} states
                 </div>
               </div>
               <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
@@ -251,7 +240,7 @@ export default function App() {
                   {data.queue.totalGW.toLocaleString()} GW
                 </div>
                 <div className="text-xs text-[#666A70] mt-0.5">
-                  Active U.S. grid queue · LBNL 2026
+                  U.S. grid queue
                 </div>
               </div>
               <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
@@ -259,15 +248,15 @@ export default function App() {
                   150 days
                 </div>
                 <div className="text-xs text-[#666A70] mt-0.5">
-                  New NEPA &amp; CWA litigation cap
+                  Litigation cap
                 </div>
               </div>
               <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
                 <div className="font-mono-tabular text-2xl font-semibold text-[#111315]">
-                  Mar 3, 2027
+                  Jan 15, 2027
                 </div>
                 <div className="text-xs text-[#666A70] mt-0.5">
-                  FERC §2107 rule ({daysToFercRule}d left)
+                  Next FERC deadline ({daysToNextDeadline}d)
                 </div>
               </div>
             </div>
@@ -496,20 +485,21 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Editorial Footer */}
+      {/* Quiet Footer */}
       <footer className="border-t border-[#EFECE6]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#8A8E94]">
-          <span>
-            Public Law 119-155 (BAAJA) · Live filings synced from federalregister.gov
-          </span>
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between gap-3 text-xs text-[#8A8E94]">
+          <span>Live filings via federalregister.gov</span>
           <button
             onClick={() => setSourcesOpen(true)}
             className="text-[#575B61] hover:text-[#111315] transition-colors cursor-pointer"
           >
-            Sources &amp; architecture
+            Sources
           </button>
         </div>
       </footer>
+
+      {/* AI Data Analyst Chat */}
+      <AiChatDrawer onSelectProjectId={setSelectedProjectId} />
 
       {/* Project Slide-Over Sheet */}
       <ProjectDetailDrawer

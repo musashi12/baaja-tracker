@@ -15,6 +15,7 @@ import {
   type SyncCacheFile,
 } from './federalRegister.js';
 import { createExportsRouter } from './routes/exports.js';
+import { handleChatQuery, type ChatMessage } from './chat.js';
 
 const PORT = Number(process.env.PORT || 3001);
 const SYNC_INTERVAL_MS = Number(process.env.SYNC_INTERVAL_MS || 6 * 60 * 60 * 1000); // 6 hours
@@ -138,6 +139,39 @@ app.use(
     getSyncStatus,
   })
 );
+
+app.post('/api/chat', async (req, res) => {
+  const rawMessages = Array.isArray(req.body?.messages) ? req.body.messages : [];
+  const messages: ChatMessage[] = rawMessages
+    .filter(
+      (m: unknown): m is ChatMessage =>
+        Boolean(m) &&
+        typeof m === 'object' &&
+        ((m as ChatMessage).role === 'user' || (m as ChatMessage).role === 'assistant') &&
+        typeof (m as ChatMessage).content === 'string' &&
+        (m as ChatMessage).content.trim().length > 0
+    )
+    .slice(-12);
+
+  if (messages.length === 0) {
+    res.status(400).json({ error: 'Provide at least one message.' });
+    return;
+  }
+
+  try {
+    const response = await handleChatQuery(
+      messages,
+      getEnrichedProjects(),
+      cache.feed,
+      getSyncStatus()
+    );
+    res.json(response);
+  } catch (err) {
+    res.status(500).json({
+      error: err instanceof Error ? err.message : 'Chat query failed',
+    });
+  }
+});
 
 app.post('/api/sync', async (req, res) => {
   const providedSecret = req.header('x-sync-secret') || '';

@@ -150,6 +150,16 @@ export async function runFederalRegisterSync(): Promise<{
       term: '"Construction Permit" OR "Environmental Assessment" OR reactor OR transmission',
       perPage: 10,
     },
+    {
+      agencies: ['environmental-protection-agency'],
+      term: '"Environmental Impact Statements; Notice of Availability"',
+      perPage: 6,
+    },
+    {
+      agencies: ['engineers-corps', 'council-on-environmental-quality'],
+      term: '"Environmental Impact Statement" OR "Record of Decision" OR "Section 404" OR "NEPA" OR "Nationwide Permit"',
+      perPage: 8,
+    },
   ];
 
   const nationalResults = await Promise.allSettled(

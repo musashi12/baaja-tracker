@@ -254,39 +254,33 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
       </div>
 
       {/* Whisper-Quiet Inline Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-[#666A70]">
-        <div className="flex flex-wrap items-center gap-4">
-          {(Object.keys(IMPACT_META) as ImpactType[]).map((type) => {
-            const meta = IMPACT_META[type];
-            const active = selectedImpact === type;
-            return (
-              <button
-                key={type}
-                onClick={() => onSelectImpact(active ? 'all' : type)}
-                className={`inline-flex items-center gap-1.5 transition-opacity cursor-pointer ${
-                  selectedImpact !== 'all' && !active
-                    ? 'opacity-40 hover:opacity-80'
-                    : 'text-[#111315]'
-                }`}
-              >
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: meta.color }}
-                />
-                <span className={active ? 'font-semibold underline underline-offset-4' : ''}>
-                  {meta.shortLabel}
-                </span>
-              </button>
-            );
-          })}
-          <span className="inline-flex items-center gap-1.5 text-[#666A70]">
-            <span className="inline-block w-4 border-t-[1.5px] border-dashed border-[#0F766E]" />
-            Interstate corridor
-          </span>
-        </div>
-
-        <span className="text-[11px] text-[#8A8E94]">
-          Click a state to filter · Click any marker to inspect filings
+      <div className="flex flex-wrap items-center gap-4 px-1 text-xs text-[#666A70]">
+        {(Object.keys(IMPACT_META) as ImpactType[]).map((type) => {
+          const meta = IMPACT_META[type];
+          const active = selectedImpact === type;
+          return (
+            <button
+              key={type}
+              onClick={() => onSelectImpact(active ? 'all' : type)}
+              className={`inline-flex items-center gap-1.5 transition-opacity cursor-pointer ${
+                selectedImpact !== 'all' && !active
+                  ? 'opacity-40 hover:opacity-80'
+                  : 'text-[#111315]'
+              }`}
+            >
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: meta.color }}
+              />
+              <span className={active ? 'font-semibold underline underline-offset-4' : ''}>
+                {meta.shortLabel}
+              </span>
+            </button>
+          );
+        })}
+        <span className="inline-flex items-center gap-1.5 text-[#666A70]">
+          <span className="inline-block w-4 border-t-[1.5px] border-dashed border-[#0F766E]" />
+          Corridor
         </span>
       </div>
     </div>

@@ -43,6 +43,36 @@ export async function fetchDashboard(): Promise<DashboardPayload> {
   return (await res.json()) as DashboardPayload;
 }
 
+export interface ChatMessageInput {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatApiResponse {
+  reply: string;
+  mode: 'llm' | 'grounded';
+  model?: string;
+  matchedProjects: { id: string; name: string; states: string[]; impactType: string }[];
+  matchedFilings: {
+    documentNumber: string;
+    title: string;
+    publicationDate: string;
+    htmlUrl: string;
+  }[];
+}
+
+export async function sendChat(messages: ChatMessageInput[]): Promise<ChatApiResponse> {
+  const res = await fetch(`${API_BASE}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages }),
+  });
+  if (!res.ok) {
+    throw new Error(`Chat failed (${res.status})`);
+  }
+  return (await res.json()) as ChatApiResponse;
+}
+
 export async function triggerSync(): Promise<{ skipped: boolean; sync: SyncStatus }> {
   const res = await fetch(`${API_BASE}/api/sync`, {
     method: 'POST',

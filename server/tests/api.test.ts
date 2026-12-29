@@ -22,6 +22,7 @@ import {
   escapeXml,
   projectsToCsv,
 } from '../src/routes/exports.js';
+import { handleChatQuery } from '../src/chat.js';
 
 function isWithinUsBounds([lng, lat]: [number, number]): boolean {
   // Contiguous U.S. (including offshore Atlantic/Gulf/Pacific projects)
@@ -419,5 +420,32 @@ describe('Exports Router & Formatting (CSV, JSON, RSS, Stats)', () => {
     );
     assert.equal(deterministic.nextStatutoryDeadline?.id, 'm-ferc-2107');
     assert.equal(deterministic.daysUntilNextDeadline, 64);
+  });
+
+  it('answers state, statute, and deadline questions via handleChatQuery', async () => {
+    const dcRes = await handleChatQuery(
+      [{ role: 'user', content: 'How does Section 2107 affect AI data centers?' }],
+      enrichedProjects,
+      sampleFilings,
+      syncStatus
+    );
+    assert.ok(dcRes.reply.includes('2107'));
+    assert.ok(dcRes.matchedProjects.length >= 1);
+
+    const txRes = await handleChatQuery(
+      [{ role: 'user', content: 'What projects are in Texas?' }],
+      enrichedProjects,
+      sampleFilings,
+      syncStatus
+    );
+    assert.ok(txRes.matchedProjects.some((p) => p.states.includes('TX')));
+
+    const dlRes = await handleChatQuery(
+      [{ role: 'user', content: 'What is the next deadline?' }],
+      enrichedProjects,
+      sampleFilings,
+      syncStatus
+    );
+    assert.ok(dlRes.reply.includes('Jan 15, 2027'));
   });
 });

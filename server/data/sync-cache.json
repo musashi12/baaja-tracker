@@ -1,7 +1,16 @@
 {
-  "lastSyncedAt": "2026-12-29T17:10:13.209Z",
+  "lastSyncedAt": "2026-12-29T17:21:26.127Z",
   "source": "Federal Register Official API (federalregister.gov)",
   "feed": [
+    {
+      "documentNumber": "2026-26177",
+      "title": "Environmental Impact Statements; Notice of Availability",
+      "type": "Notice",
+      "publicationDate": "2026-12-23",
+      "agency": "Environmental Protection Agency",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/23/2026-26177/environmental-impact-statements-notice-of-availability",
+      "abstract": null
+    },
     {
       "documentNumber": "2026-26222",
       "title": "Takes of Marine Mammals Incidental to Specified Activities; Taking Marine Mammals Incidental to the Venture Global CP2 LNG Expansion Project on Monkey Island in Cameron Parish, Louisiana",
@@ -12,6 +21,15 @@
       "abstract": "Pursuant to the Marine Mammal Protection Act (MMPA), NMFS has received a request from Venture Global CP2 LNG, LLC (CP2 LNG) for authorization to take marine mammals incidental to in-water pile driving associated with the CP2 liquefied natural gas (LNG) Expansion Project on Monkey Island in Cameron Parish, Louisiana (LA). NMFS is requesting comments on its proposal to issue the requested incidental harassment authorization (IHA) and a possible one-time, 1-year renewal (see the Request for Public Comments section of this notice for more details). NMFS will consider public comments before deciding whether to issue the requested IHA.",
       "matchedProjectId": "cp2-lng",
       "matchedProjectName": "CP2 LNG & Expansion"
+    },
+    {
+      "documentNumber": "2026-25798",
+      "title": "Environmental Impact Statements; Notice of Availability",
+      "type": "Notice",
+      "publicationDate": "2026-12-18",
+      "agency": "Environmental Protection Agency",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/18/2026-25798/environmental-impact-statements-notice-of-availability",
+      "abstract": null
     },
     {
       "documentNumber": "2026-25385",
@@ -25,6 +43,15 @@
       "matchedProjectName": "Duane Arnold Energy Center Restart"
     },
     {
+      "documentNumber": "2026-25223",
+      "title": "Environmental Impact Statements; Notice of Availability",
+      "type": "Notice",
+      "publicationDate": "2026-12-11",
+      "agency": "Environmental Protection Agency",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/11/2026-25223/environmental-impact-statements-notice-of-availability",
+      "abstract": null
+    },
+    {
       "documentNumber": "2026-24954",
       "title": "Grain Belt Express LLC v. Midcontinent Independent System Operator, Inc.; Notice of Withdrawal",
       "type": "Notice",
@@ -36,6 +63,15 @@
       "matchedProjectName": "Grain Belt Express (Phase 1 & 2)"
     },
     {
+      "documentNumber": "2026-24637",
+      "title": "Environmental Impact Statements; Notice of Availability",
+      "type": "Notice",
+      "publicationDate": "2026-12-04",
+      "agency": "Environmental Protection Agency",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/04/2026-24637/environmental-impact-statements-notice-of-availability",
+      "abstract": null
+    },
+    {
       "documentNumber": "2026-24350",
       "title": "SMR, LLC; Palisades SMR, LLC; Pioneer Units 1 and 2; Receipt of Construction Permit Application",
       "type": "Notice",
@@ -45,6 +81,15 @@
       "abstract": "The U.S. Nuclear Regulatory Commission (NRC) is providing public notice of receipt and availability each week, for four consecutive weeks, beginning November 10, 2026, of the second part of a phased construction permit application, from SMR, LLC, on behalf of Palisades SMR, LLC, a wholly-owned subsidiary of Holtec International, for a dual-unit SMR-300 plant located at the Palisades Energy Center (PEC) in Covert, Michigan. The units are individually named Pioneer Unit 1 and Pioneer Unit 2. This is the fourth of four consecutive weekly notifications. The application for the construction permits was received on September 30, 2026.",
       "matchedProjectId": "palisades-nuclear",
       "matchedProjectName": "Palisades Restart & Pioneer SMRs"
+    },
+    {
+      "documentNumber": "2026-24126",
+      "title": "Environmental Impact Statements; Notice of Availability",
+      "type": "Notice",
+      "publicationDate": "2026-11-27",
+      "agency": "Environmental Protection Agency",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/27/2026-24126/environmental-impact-statements-notice-of-availability",
+      "abstract": null
     },
     {
       "documentNumber": "2026-23956",
@@ -67,6 +112,15 @@
       "abstract": "The U.S. Nuclear Regulatory Commission (NRC) is providing public notice of receipt and availability each week, for four consecutive weeks, beginning November 10, 2026, of the second part of a phased construction permit application, from SMR, LLC, on behalf of Palisades SMR, LLC, a wholly-owned subsidiary of Holtec International, for a dual-unit SMR-300 plant located at the Palisades Energy Center (PEC) in Covert, Michigan. The units are individually named Pioneer Unit 1 and Pioneer Unit 2. This is the third of four consecutive weekly notifications. The application for the construction permits was received on September 30, 2026.",
       "matchedProjectId": "palisades-nuclear",
       "matchedProjectName": "Palisades Restart & Pioneer SMRs"
+    },
+    {
+      "documentNumber": "2026-23699",
+      "title": "Environmental Impact Statements; Notice of Availability",
+      "type": "Notice",
+      "publicationDate": "2026-11-20",
+      "agency": "Environmental Protection Agency",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/11/20/2026-23699/environmental-impact-statements-notice-of-availability",
+      "abstract": null
     },
     {
       "documentNumber": "2026-23607",
@@ -577,72 +631,6 @@
       "abstract": null,
       "matchedProjectId": "transwest-express",
       "matchedProjectName": "TransWest Express"
-    },
-    {
-      "documentNumber": "2025-18054",
-      "title": "Combined Notice of Filings #1",
-      "type": "Notice",
-      "publicationDate": "2025-09-18",
-      "agency": "Energy Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/09/18/2025-18054/combined-notice-of-filings-1",
-      "abstract": null,
-      "matchedProjectId": "transwest-express",
-      "matchedProjectName": "TransWest Express"
-    },
-    {
-      "documentNumber": "2025-14067",
-      "title": "Environmental Impact Statements; Notice of Availability",
-      "type": "Notice",
-      "publicationDate": "2025-07-25",
-      "agency": "Environmental Protection Agency",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/07/25/2025-14067/environmental-impact-statements-notice-of-availability",
-      "abstract": null,
-      "matchedProjectId": "grain-belt-express",
-      "matchedProjectName": "Grain Belt Express (Phase 1 & 2)"
-    },
-    {
-      "documentNumber": "2025-12755",
-      "title": "Combined Notice of Filings #2",
-      "type": "Notice",
-      "publicationDate": "2025-07-09",
-      "agency": "Energy Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/07/09/2025-12755/combined-notice-of-filings-2",
-      "abstract": null,
-      "matchedProjectId": "transwest-express",
-      "matchedProjectName": "TransWest Express"
-    },
-    {
-      "documentNumber": "2025-12753",
-      "title": "Combined Notice Of Filings #1",
-      "type": "Notice",
-      "publicationDate": "2025-07-09",
-      "agency": "Energy Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/07/09/2025-12753/combined-notice-of-filings-1",
-      "abstract": null,
-      "matchedProjectId": "hells-kitchen-geothermal",
-      "matchedProjectName": "Hell's Kitchen Geothermal & Lithium"
-    },
-    {
-      "documentNumber": "2025-09605",
-      "title": "FFP Project 101, LLC; Notice of Meeting",
-      "type": "Notice",
-      "publicationDate": "2025-05-29",
-      "agency": "Energy Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/05/29/2025-09605/ffp-project-101-llc-notice-of-meeting",
-      "abstract": null,
-      "matchedProjectId": "goldendale-pumped-storage",
-      "matchedProjectName": "Goldendale Pumped Hydro Storage"
-    },
-    {
-      "documentNumber": "2025-09497",
-      "title": "Notice of Availability of the Proposed Resource Management Plan Amendments and Final Environmental Impact Statement for the Proposed Greenlink North Transmission Project in White Pine, Eureka, Lander, Churchill, and Lyon Counties, Nevada",
-      "type": "Notice",
-      "publicationDate": "2025-05-28",
-      "agency": "Interior Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/05/28/2025-09497/notice-of-availability-of-the-proposed-resource-management-plan-amendments-and-final-environmental",
-      "abstract": "In compliance with the National Environmental Policy Act of 1969, as amended (NEPA), and the Federal Land Policy and Management Act of 1976, as amended (FLPMA), the Bureau of Land Management (BLM) and the United States Department of Agriculture-Forest Service (Forest Service) have prepared a proposed resource management plan (RMP) amendment and final environmental impact statement (EIS) for the Greenlink North Transmission Project.",
-      "matchedProjectId": "greenlink-north",
-      "matchedProjectName": "Greenlink North"
     }
   ],
   "projectFilings": {

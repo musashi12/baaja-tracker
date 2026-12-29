@@ -15,12 +15,14 @@ interface FederalFeedViewProps {
 }
 
 const AGENCY_FILTERS = [
-  { id: 'all', label: 'All Agencies' },
+  { id: 'all', label: 'All' },
   { id: 'federal energy regulatory', label: 'FERC' },
+  { id: 'environmental protection', label: 'EPA EIS' },
   { id: 'nuclear regulatory', label: 'NRC' },
   { id: 'land management', label: 'BLM' },
   { id: 'ocean energy', label: 'BOEM' },
   { id: 'forest service', label: 'USFS' },
+  { id: 'engineers', label: 'USACE' },
   { id: 'energy department', label: 'DOE' },
 ];
 
