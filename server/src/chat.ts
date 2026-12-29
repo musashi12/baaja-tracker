@@ -358,7 +358,7 @@ async function tryExternalLlm(
     .join('\n');
 
   const systemPrompt = `You are a concise, scrupulously accurate infrastructure policy analyst for the BAAJA Project Tracker.
-Ground every answer strictly in the verified facts below (Public Law 119-155, enacted Dec 3, 2026). Do not invent projects, numbers, or dates. Keep replies crisp (under 180 words unless asked for detail) and cite exact sections (e.g. Div. B §2107, Div. A Title IV §1401).
+Ground every answer strictly in the verified facts below (Public Law 119-155, enacted Dec 3, 2026). Do not invent projects, numbers, or dates, and never cite stale pre-2026 training-memory statistics (like 2023 electricity prices) if live EIA data is not provided below—state clearly if a live feed is still syncing. Keep replies crisp (under 180 words unless asked for detail) and cite exact sections (e.g. Div. B §2107, Div. A Title IV §1401).
 
 NATIONAL STATS:
 - ${projects.length} tracked flagship projects across ${new Set(projects.flatMap((p) => p.states)).size} states (${CATEGORIES.map((c) => `${c.label}: ${projects.filter((p) => p.category === c.id).length}`).join(', ')})
@@ -380,8 +380,8 @@ ${compactProjects}`;
   const candidateModels = openRouterKey
     ? Array.from(
         new Set([
-          process.env.OPENROUTER_MODEL?.trim() || 'google/gemini-2.5-flash',
-          'openai/gpt-4o-mini',
+          process.env.OPENROUTER_MODEL?.trim() || 'openai/gpt-4o-mini',
+          'google/gemini-2.5-flash',
           'openrouter/auto',
         ])
       )

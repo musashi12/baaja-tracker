@@ -56,14 +56,16 @@ export async function fetchEiaStateRates(): Promise<EiaSyncResult> {
   try {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'baaja-tracker/2.0',
         Accept: 'application/json',
       },
       signal: controller.signal,
     });
 
     if (!res.ok) {
-      throw new Error(`EIA API HTTP ${res.status}`);
+      const detail = await res.text().catch(() => '');
+      throw new Error(
+        `EIA API HTTP ${res.status}${detail ? `: ${detail.slice(0, 120)}` : ''}`
+      );
     }
 
     const json = (await res.json()) as {
