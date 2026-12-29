@@ -3,15 +3,22 @@ import { AnimatePresence, motion } from 'motion/react';
 import { geoAlbersUsa, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
-import { X } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import usStatesTopology from 'us-atlas/states-10m.json';
 import { FIPS_TO_STATE } from '../data/usStates';
+import {
+  EIA_BASELINE_METADATA,
+  EIA_BASELINE_STATE_RATES,
+} from '../data/eiaBaselineRates';
 import {
   IMPACT_META,
   type EnrichedProject,
   type ImpactType,
+  type StateElectricityMetric,
 } from '../../shared/baajaCatalog';
 import { MOTION } from '../lib/motion';
+
+export type MapLayerMode = 'projects' | 'eia-res' | 'eia-ind';
 
 interface USProjectMapProps {
   projects: EnrichedProject[];
@@ -21,10 +28,69 @@ interface USProjectMapProps {
   onSelectProject: (project: EnrichedProject) => void;
   onSelectState: (stateCode: string | null) => void;
   onSelectImpact: (impact: ImpactType | 'all') => void;
+  stateRates?: Record<string, StateElectricityMetric>;
+  mapLayer?: MapLayerMode;
+  onChangeMapLayer?: (layer: MapLayerMode) => void;
 }
 
 const WIDTH = 1000;
 const HEIGHT = 480;
+
+interface RateStep {
+  label: string;
+  color: string;
+  maxExclusive: number | null;
+}
+
+const RESIDENTIAL_STEPS: RateStep[] = [
+  { label: '<11¢', color: '#F2EFE6', maxExclusive: 11 },
+  { label: '11–14¢', color: '#F4DCB5', maxExclusive: 14 },
+  { label: '14–18¢', color: '#E8B173', maxExclusive: 18 },
+  { label: '18–24¢', color: '#D07A4B', maxExclusive: 24 },
+  { label: '24¢+', color: '#994635', maxExclusive: null },
+];
+
+const INDUSTRIAL_STEPS: RateStep[] = [
+  { label: '<7¢', color: '#F2EFE6', maxExclusive: 7 },
+  { label: '7–9¢', color: '#F4DCB5', maxExclusive: 9 },
+  { label: '9–12¢', color: '#E8B173', maxExclusive: 12 },
+  { label: '12–16¢', color: '#D07A4B', maxExclusive: 16 },
+  { label: '16¢+', color: '#994635', maxExclusive: null },
+];
+
+function getRateColor(value: number | null | undefined, steps: RateStep[]): string {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return '#EFEEEA';
+  }
+  for (const step of steps) {
+    if (step.maxExclusive === null || value < step.maxExclusive) {
+      return step.color;
+    }
+  }
+  return steps[steps.length - 1].color;
+}
+
+function formatCents(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  return `${value.toFixed(2)}¢`;
+}
+
+function formatDeltaVsUs(
+  value: number | null | undefined,
+  usAvg: number
+): { text: string; toneClass: string } | null {
+  if (value === null || value === undefined || Number.isNaN(value)) return null;
+  const diff = value - usAvg;
+  const abs = Math.abs(diff);
+  if (abs < 0.05) {
+    return { text: 'at U.S. avg', toneClass: 'text-[#666A70]' };
+  }
+  const sign = diff > 0 ? '+' : '−';
+  return {
+    text: `${sign}${abs.toFixed(1)}¢ vs U.S.`,
+    toneClass: diff > 0 ? 'text-[#994635]' : 'text-[#0F766E]',
+  };
+}
 
 export const USProjectMap: React.FC<USProjectMapProps> = ({
   projects,
@@ -34,13 +100,70 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
   onSelectProject,
   onSelectState,
   onSelectImpact,
+  stateRates,
+  mapLayer,
+  onChangeMapLayer,
 }) => {
+  const [internalLayer, setInternalLayer] = useState<MapLayerMode>('projects');
+  const [lastEiaLayer, setLastEiaLayer] = useState<'eia-res' | 'eia-ind'>('eia-res');
   const [hoveredProject, setHoveredProject] = useState<EnrichedProject | null>(null);
   const [hoveredState, setHoveredState] = useState<{
     code: string;
     name: string;
     count: number;
   } | null>(null);
+
+  const activeLayer: MapLayerMode = mapLayer ?? internalLayer;
+  const isEiaMode = activeLayer === 'eia-res' || activeLayer === 'eia-ind';
+  const isResidential = activeLayer === 'eia-res';
+
+  const setActiveLayer = (next: MapLayerMode) => {
+    if (next === 'eia-res' || next === 'eia-ind') {
+      setLastEiaLayer(next);
+    }
+    if (onChangeMapLayer) {
+      onChangeMapLayer(next);
+    } else {
+      setInternalLayer(next);
+    }
+  };
+
+  const { hasLiveEia, livePeriod, effectiveRates, usAvgRes, usAvgInd } = useMemo(() => {
+    const liveEntries = stateRates
+      ? Object.entries(stateRates).filter(
+          ([code, m]) =>
+            code !== 'US' &&
+            (m.residentialCentsKwh !== null || m.industrialCentsKwh !== null)
+        )
+      : [];
+    const live = liveEntries.length > 0;
+    let latest: string | null = null;
+    for (const [, metric] of liveEntries) {
+      if (metric.period && (!latest || metric.period > latest)) {
+        latest = metric.period;
+      }
+    }
+
+    const merged: Record<string, StateElectricityMetric> = live
+      ? { ...EIA_BASELINE_STATE_RATES, ...stateRates }
+      : EIA_BASELINE_STATE_RATES;
+
+    const usMetric = live ? stateRates?.['US'] : undefined;
+    const avgRes =
+      usMetric?.residentialCentsKwh ?? EIA_BASELINE_METADATA.nationalResidentialCentsKwh;
+    const avgInd =
+      usMetric?.industrialCentsKwh ?? EIA_BASELINE_METADATA.nationalIndustrialCentsKwh;
+
+    return {
+      hasLiveEia: live,
+      livePeriod: latest,
+      effectiveRates: merged,
+      usAvgRes: avgRes,
+      usAvgInd: avgInd,
+    };
+  }, [stateRates]);
+
+  const activeSteps = isResidential ? RESIDENTIAL_STEPS : INDUSTRIAL_STEPS;
 
   const { stateFeatures, pathGenerator, projection } = useMemo(() => {
     const topo = usStatesTopology as unknown as Topology<{
@@ -85,6 +208,14 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
   }, [projects]);
 
   const getStateFill = (code: string, isSelected: boolean, isHovered: boolean) => {
+    if (isEiaMode) {
+      const metric = effectiveRates[code];
+      const val = isResidential
+        ? metric?.residentialCentsKwh
+        : metric?.industrialCentsKwh;
+      return getRateColor(val, activeSteps);
+    }
+
     const count = stateCounts[code] || 0;
     if (isSelected) return '#CBE5E0';
     if (isHovered) return count > 0 ? '#DCEEEB' : '#E6E4DE';
@@ -92,6 +223,24 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
     if (count === 1) return '#E4EEEC';
     if (count <= 3) return '#D3E5E2';
     return '#BDDAD5';
+  };
+
+  const getStateStroke = (isSelected: boolean, isHovered: boolean) => {
+    if (isEiaMode) {
+      if (isSelected) return '#111315';
+      if (isHovered) return '#272A2E';
+      return '#FFFFFF';
+    }
+    return isSelected ? '#0F766E' : '#FFFFFF';
+  };
+
+  const getStateStrokeWidth = (isSelected: boolean, isHovered: boolean) => {
+    if (isEiaMode) {
+      if (isSelected) return 2;
+      if (isHovered) return 1.45;
+      return 0.95;
+    }
+    return isSelected ? 1.7 : 1;
   };
 
   const projected = useMemo(() => {
@@ -111,15 +260,157 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
       .filter((x): x is NonNullable<typeof x> => x !== null);
   }, [projects, projection, pathGenerator]);
 
+  const hoveredStateRate = hoveredState ? effectiveRates[hoveredState.code] ?? null : null;
+  const hoveredStateIsLive = Boolean(
+    hoveredState && hasLiveEia && stateRates?.[hoveredState.code]
+  );
+
   return (
     <div className="space-y-3">
+      {/* Compact Editorial Layer Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        {/* Left: Honest EIA Source Attribution (visible only in EIA Rates mode) */}
+        <div className="min-h-[26px] flex items-center">
+          <AnimatePresence mode="wait">
+            {isEiaMode && (
+              <motion.a
+                key={hasLiveEia ? 'live-eia' : 'baseline-eia'}
+                href={EIA_BASELINE_METADATA.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                initial={{ opacity: 0, x: -4 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -4 }}
+                transition={MOTION.snappy}
+                className="inline-flex items-center gap-1.5 text-[11.5px] text-[#666A70] hover:text-[#111315] transition-colors"
+                title={
+                  hasLiveEia
+                    ? `Live monthly rates from U.S. EIA Open Data API${livePeriod ? ` (${livePeriod})` : ''}`
+                    : `${EIA_BASELINE_METADATA.sourceTitle} — ${EIA_BASELINE_METADATA.tableReference} (${EIA_BASELINE_METADATA.periodLabel})`
+                }
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    hasLiveEia ? 'bg-[#0F766E]' : 'bg-[#C4824E]'
+                  }`}
+                />
+                <span>
+                  {hasLiveEia
+                    ? `Live EIA${livePeriod ? ` (${livePeriod})` : ''}`
+                    : `EIA Baseline (${EIA_BASELINE_METADATA.periodLabel})`}
+                </span>
+                <span className="hidden md:inline text-[#A1A5AC]">
+                  · {isResidential ? 'Residential' : 'Industrial'} avg ¢/kWh
+                </span>
+                <ExternalLink className="w-3 h-3 opacity-55" />
+              </motion.a>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Right: Segmented Map Layer Toggle + Inline Sector Switch */}
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
+          <AnimatePresence initial={false}>
+            {isEiaMode && (
+              <motion.div
+                key="eia-sector-switch"
+                initial={{ opacity: 0, scale: 0.96, x: 6 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={{ opacity: 0, scale: 0.96, x: 6 }}
+                transition={MOTION.snappy}
+                role="group"
+                aria-label="EIA electricity rate sector"
+                className="inline-flex items-center p-0.5 rounded-full bg-[#F4F3EE] border border-[#E6E4DD] text-[11px]"
+              >
+                {(
+                  [
+                    { id: 'eia-res' as const, label: 'Residential' },
+                    { id: 'eia-ind' as const, label: 'Industrial' },
+                  ] as const
+                ).map((item) => {
+                  const active = activeLayer === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveLayer(item.id)}
+                      className={`relative px-2.5 py-1 rounded-full font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'text-[#111315]'
+                          : 'text-[#666A70] hover:text-[#111315]'
+                      }`}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="eia-sector-pill"
+                          transition={MOTION.morph}
+                          className="absolute inset-0 rounded-full bg-white border border-[#E4E1DA] shadow-[0_1px_2px_rgba(17,19,21,0.06)]"
+                        />
+                      )}
+                      <span className="relative z-10">{item.label}</span>
+                    </button>
+                  );
+                })}
+                <span className="pr-2 pl-1 font-mono-tabular text-[10px] text-[#8A8E94]">
+                  ¢/kWh
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Primary Projects | EIA Rates Segmented Control */}
+          <div
+            role="group"
+            aria-label="Map layer"
+            className="inline-flex items-center p-0.5 rounded-full bg-[#F4F3EE] border border-[#E6E4DD] text-[11.5px]"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveLayer('projects')}
+              className={`relative px-3 py-1 rounded-full font-medium transition-colors cursor-pointer ${
+                !isEiaMode ? 'text-white' : 'text-[#575B61] hover:text-[#111315]'
+              }`}
+            >
+              {!isEiaMode && (
+                <motion.span
+                  layoutId="map-layer-pill"
+                  transition={MOTION.morph}
+                  className="absolute inset-0 rounded-full bg-[#111315] shadow-xs"
+                />
+              )}
+              <span className="relative z-10">Projects</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveLayer(lastEiaLayer)}
+              className={`relative px-3 py-1 rounded-full font-medium transition-colors cursor-pointer ${
+                isEiaMode ? 'text-white' : 'text-[#575B61] hover:text-[#111315]'
+              }`}
+            >
+              {isEiaMode && (
+                <motion.span
+                  layoutId="map-layer-pill"
+                  transition={MOTION.morph}
+                  className="absolute inset-0 rounded-full bg-[#111315] shadow-xs"
+                />
+              )}
+              <span className="relative z-10">EIA Rates</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* Editorial Map Surface */}
       <div className="relative rounded-2xl bg-[#F8F8F6] border border-[#E8E6DF] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] overflow-hidden">
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           className="w-full h-auto block select-none"
           role="img"
-          aria-label="Interactive U.S. map of projects affected by BAAJA"
+          aria-label={
+            isEiaMode
+              ? `Interactive U.S. map of EIA ${isResidential ? 'residential' : 'industrial'} electricity rates and BAAJA projects`
+              : 'Interactive U.S. map of projects affected by BAAJA'
+          }
         >
           {/* States */}
           <g>
@@ -138,9 +429,9 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
                   key={fips}
                   d={d}
                   fill={getStateFill(meta.code, isSelected, isHovered)}
-                  stroke={isSelected ? '#0F766E' : '#FFFFFF'}
-                  strokeWidth={isSelected ? 1.7 : 1}
-                  className="transition-colors duration-150 cursor-pointer"
+                  stroke={getStateStroke(isSelected, isHovered)}
+                  strokeWidth={getStateStrokeWidth(isSelected, isHovered)}
+                  className="transition-colors duration-200 cursor-pointer"
                   onMouseEnter={() =>
                     setHoveredState({ code: meta.code, name: meta.name, count })
                   }
@@ -166,20 +457,20 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
                     d={routePath}
                     fill="none"
                     stroke="#FFFFFF"
-                    strokeWidth={isActive ? 5.2 : 3.2}
+                    strokeWidth={isActive ? 5.2 : isEiaMode ? 3.8 : 3.2}
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    opacity={0.85}
+                    opacity={isEiaMode ? 0.92 : 0.85}
                   />
                   <path
                     d={routePath}
                     fill="none"
-                    stroke={color}
+                    stroke={isEiaMode && !isActive ? '#1E293B' : color}
                     strokeWidth={isActive ? 2.6 : 1.75}
                     strokeDasharray="5 5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    opacity={isActive ? 1 : 0.68}
+                    opacity={isActive ? 1 : isEiaMode ? 0.72 : 0.68}
                     className={`cursor-pointer ${isActive ? 'corridor-flow' : ''}`}
                     onMouseEnter={() => setHoveredProject(project)}
                     onMouseLeave={() => setHoveredProject(null)}
@@ -196,12 +487,20 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
               const color = IMPACT_META[project.impactType].color;
               const isSelected = selectedProjectId === project.id;
               const isHovered = hoveredProject?.id === project.id;
-              const r = isSelected ? 7.8 : isHovered ? 7.2 : 5.4;
+              const isRateEmphasized =
+                isEiaMode &&
+                (project.category === 'data-centers' ||
+                  project.impactType === 'new-rules');
+              const baseR = isRateEmphasized ? 6.2 : isEiaMode ? 4.8 : 5.4;
+              const r = isSelected ? 7.8 : isHovered ? 7.2 : baseR;
+              const markerOpacity =
+                isEiaMode && !isRateEmphasized && !isSelected && !isHovered ? 0.82 : 1;
 
               return (
                 <g
                   key={project.id}
                   transform={`translate(${x}, ${y})`}
+                  opacity={markerOpacity}
                   className="cursor-pointer"
                   onMouseEnter={() => setHoveredProject(project)}
                   onMouseLeave={() => setHoveredProject(null)}
@@ -213,10 +512,21 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
                   {(isSelected || isHovered) && (
                     <circle r={r + 6.5} fill={color} opacity={0.18} />
                   )}
-                  <circle r={r + 1.8} fill="#FFFFFF" />
+                  {isRateEmphasized && !isSelected && !isHovered && (
+                    <circle
+                      r={r + 4.2}
+                      fill="none"
+                      stroke="#111315"
+                      strokeWidth={1.1}
+                      opacity={0.45}
+                    />
+                  )}
+                  <circle r={r + (isEiaMode ? 2.1 : 1.8)} fill="#FFFFFF" />
                   <circle
                     r={r}
                     fill={color}
+                    stroke={isRateEmphasized ? '#111315' : 'none'}
+                    strokeWidth={isRateEmphasized ? 1 : 0}
                     className="transition-all duration-150"
                   />
                 </g>
@@ -260,31 +570,117 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
               </motion.div>
             ) : hoveredState ? (
               <motion.div
-                key={`state-${hoveredState.code}`}
+                key={`state-${hoveredState.code}-${activeLayer}`}
                 initial={{ opacity: 0, y: 4, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 3, scale: 0.98 }}
                 transition={MOTION.snappy}
-                className="bg-white/95 backdrop-blur-md border border-[#E4E1DA] rounded-lg px-3 py-1.5 text-xs shadow-[0_4px_14px_rgba(17,19,21,0.06)]"
+                className="bg-white/95 backdrop-blur-md border border-[#E4E1DA] rounded-xl px-3.5 py-2 text-xs shadow-[0_6px_18px_rgba(17,19,21,0.07)] min-w-[210px]"
               >
-                <span className="font-medium text-[#111315]">
-                  {hoveredState.name}
-                </span>
-                <span className="text-[#666A70] ml-2 font-mono-tabular">
-                  {hoveredState.count}{' '}
-                  {hoveredState.count === 1 ? 'project' : 'projects'}
-                </span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium text-[#111315]">
+                    {hoveredState.name}
+                  </span>
+                  <span className="text-[#666A70] font-mono-tabular text-[11px]">
+                    {hoveredState.count}{' '}
+                    {hoveredState.count === 1 ? 'project' : 'projects'}
+                  </span>
+                </div>
+
+                {isEiaMode && hoveredStateRate && (
+                  <div className="mt-1.5 pt-1.5 border-t border-[#EFECE6] space-y-1">
+                    {(() => {
+                      const resDelta = formatDeltaVsUs(
+                        hoveredStateRate.residentialCentsKwh,
+                        usAvgRes
+                      );
+                      const indDelta = formatDeltaVsUs(
+                        hoveredStateRate.industrialCentsKwh,
+                        usAvgInd
+                      );
+                      return (
+                        <>
+                          <div className="flex items-baseline justify-between gap-3 text-[11.5px]">
+                            <span
+                              className={
+                                isResidential
+                                  ? 'font-medium text-[#111315]'
+                                  : 'text-[#666A70]'
+                              }
+                            >
+                              Residential
+                            </span>
+                            <div className="flex items-baseline gap-1.5 font-mono-tabular">
+                              <span
+                                className={
+                                  isResidential
+                                    ? 'font-semibold text-[#111315]'
+                                    : 'text-[#575B61]'
+                                }
+                              >
+                                {formatCents(hoveredStateRate.residentialCentsKwh)}/kWh
+                              </span>
+                              {resDelta && (
+                                <span className={`text-[10.5px] ${resDelta.toneClass}`}>
+                                  {resDelta.text}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-baseline justify-between gap-3 text-[11.5px]">
+                            <span
+                              className={
+                                !isResidential
+                                  ? 'font-medium text-[#111315]'
+                                  : 'text-[#666A70]'
+                              }
+                            >
+                              Industrial
+                            </span>
+                            <div className="flex items-baseline gap-1.5 font-mono-tabular">
+                              <span
+                                className={
+                                  !isResidential
+                                    ? 'font-semibold text-[#111315]'
+                                    : 'text-[#575B61]'
+                                }
+                              >
+                                {formatCents(hoveredStateRate.industrialCentsKwh)}/kWh
+                              </span>
+                              {indDelta && (
+                                <span className={`text-[10.5px] ${indDelta.toneClass}`}>
+                                  {indDelta.text}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="pt-0.5 text-[10px] text-[#8A8E94]">
+                            {hoveredStateIsLive
+                              ? `Live EIA (${hoveredStateRate.period})`
+                              : `EIA Published Baseline (${EIA_BASELINE_METADATA.periodLabel})`}
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
               </motion.div>
             ) : (
               <motion.div
-                key="hint"
+                key={`hint-${activeLayer}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/75 backdrop-blur-xs border border-[#EAE8E2] text-[11px] text-[#8A8E94]"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/80 backdrop-blur-xs border border-[#EAE8E2] text-[11px] text-[#8A8E94]"
               >
-                <span>Click any state or marker to inspect</span>
+                <span>
+                  {isEiaMode
+                    ? 'Hover any state for EIA rates · Click to inspect projects'
+                    : 'Click any state or marker to inspect'}
+                </span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -312,8 +708,8 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
         </AnimatePresence>
       </div>
 
-      {/* Tactile Interactive Impact Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-0.5 text-xs">
+      {/* Tactile Legend Strip: Impact Markers + Smoothly Transitioned EIA Rate Scale */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-0.5 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           {(Object.keys(IMPACT_META) as ImpactType[]).map((type) => {
             const meta = IMPACT_META[type];
@@ -356,6 +752,42 @@ export const USProjectMap: React.FC<USProjectMapProps> = ({
             Interstate corridor
           </span>
         </div>
+
+        {/* Stepped EIA ¢/kWh Choropleth Scale (appears smoothly in EIA Rates mode) */}
+        <AnimatePresence mode="wait">
+          {isEiaMode && (
+            <motion.div
+              key={activeLayer}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 4 }}
+              transition={MOTION.snappy}
+              className="flex flex-wrap items-center gap-2 text-[11px] text-[#666A70]"
+            >
+              <span className="font-medium text-[#111315]">
+                {isResidential ? 'Res.' : 'Ind.'} ¢/kWh
+              </span>
+              <div className="inline-flex items-center gap-1.5">
+                {activeSteps.map((step) => (
+                  <span
+                    key={step.label}
+                    className="inline-flex items-center gap-1 font-mono-tabular"
+                  >
+                    <span
+                      className="w-3 h-2.5 rounded-[3px] border border-black/10 shrink-0"
+                      style={{ backgroundColor: step.color }}
+                    />
+                    <span>{step.label}</span>
+                  </span>
+                ))}
+              </div>
+              <span className="hidden md:inline-block h-3 w-px bg-[#E6E4DD]" />
+              <span className="hidden md:inline font-mono-tabular text-[10.5px] text-[#8A8E94]">
+                U.S. avg {formatCents(isResidential ? usAvgRes : usAvgInd)}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

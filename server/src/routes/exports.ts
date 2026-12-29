@@ -24,6 +24,13 @@ export interface ProjectFilterParams {
   impact?: string | null;
 }
 
+export interface RssFilterParams {
+  state?: string | null;
+  project?: string | null;
+  agency?: string | null;
+  category?: string | null;
+}
+
 export interface StateCount {
   state: string;
   count: number;
@@ -178,13 +185,112 @@ function toRfc822Date(dateStr: string | null | undefined): string {
   return parsed.toUTCString();
 }
 
+export function filterRssFeed(
+  feed: FederalFiling[],
+  projects: EnrichedProject[],
+  filters: RssFilterParams
+): FederalFiling[] {
+  const project = filters.project?.trim().toLowerCase() || null;
+  const rawState = filters.state?.trim().toUpperCase() || null;
+  const state = rawState && rawState !== 'ALL' ? rawState : null;
+  const rawCategory = filters.category?.trim().toLowerCase() || null;
+  const category = rawCategory && rawCategory !== 'all' ? rawCategory : null;
+  const agency = filters.agency?.trim().toLowerCase() || null;
+
+  if (!project && !state && !category && !agency) {
+    return feed;
+  }
+
+  const projectById = new Map<string, EnrichedProject>();
+  for (const p of projects) {
+    projectById.set(p.id.toLowerCase(), p);
+  }
+
+  const byDoc = new Map<string, FederalFiling>();
+  for (const filing of feed) {
+    if (!byDoc.has(filing.documentNumber)) {
+      byDoc.set(filing.documentNumber, filing);
+    }
+  }
+
+  if (project || state || category) {
+    for (const p of projects) {
+      if (project && p.id.toLowerCase() !== project) {
+        continue;
+      }
+      if (state && !p.states.some((s) => s.toUpperCase() === state)) {
+        continue;
+      }
+      if (category && p.category.toLowerCase() !== category) {
+        continue;
+      }
+      for (const liveFiling of p.liveFilings) {
+        const existing = byDoc.get(liveFiling.documentNumber);
+        if (!existing) {
+          byDoc.set(liveFiling.documentNumber, {
+            ...liveFiling,
+            matchedProjectId: liveFiling.matchedProjectId ?? p.id,
+            matchedProjectName: liveFiling.matchedProjectName ?? p.name,
+          });
+        } else if (!existing.matchedProjectId) {
+          byDoc.set(liveFiling.documentNumber, {
+            ...existing,
+            matchedProjectId: liveFiling.matchedProjectId ?? p.id,
+            matchedProjectName: liveFiling.matchedProjectName ?? p.name,
+          });
+        }
+      }
+    }
+  }
+
+  const filtered = Array.from(byDoc.values()).filter((filing) => {
+    const matchedProjectId = filing.matchedProjectId?.toLowerCase() ?? null;
+    const matchedProject = matchedProjectId
+      ? projectById.get(matchedProjectId)
+      : undefined;
+
+    if (project && matchedProjectId !== project) {
+      return false;
+    }
+    if (
+      state &&
+      (!matchedProject ||
+        !matchedProject.states.some((s) => s.toUpperCase() === state))
+    ) {
+      return false;
+    }
+    if (
+      category &&
+      (!matchedProject || matchedProject.category.toLowerCase() !== category)
+    ) {
+      return false;
+    }
+    if (agency && !filing.agency.toLowerCase().includes(agency)) {
+      return false;
+    }
+    return true;
+  });
+
+  return filtered.sort(
+    (a, b) =>
+      b.publicationDate.localeCompare(a.publicationDate) ||
+      b.documentNumber.localeCompare(a.documentNumber)
+  );
+}
+
 export function buildRssFeed(
   feed: FederalFiling[],
   syncStatus: SyncStatus,
-  selfUrl = 'https://www.federalregister.gov/'
+  selfUrl = 'https://www.federalregister.gov/',
+  channelSuffix?: string
 ): string {
   const lastBuildDate = toRfc822Date(syncStatus.lastSyncedAt);
-  const channelTitle = `${LAW_METADATA.shortName} Tracker — Live Federal Register Filings`;
+  const normalizedSuffix = channelSuffix?.trim()
+    ? channelSuffix.startsWith(' — ') || channelSuffix.startsWith(' - ')
+      ? channelSuffix
+      : ` — ${channelSuffix.trim()}`
+    : '';
+  const channelTitle = `${LAW_METADATA.shortName} Tracker — Live Federal Register Filings${normalizedSuffix}`;
   const channelDescription = `Live Federal Register permitting notices, NEPA reviews, and agency filings tracked under the ${LAW_METADATA.fullName} (${LAW_METADATA.publicLaw}).`;
 
   const itemsXml = feed
@@ -384,11 +490,54 @@ export function createExportsRouter(deps: ExportsRouterDeps): Router {
   });
 
   router.get('/api/feed.xml', (req, res) => {
+    const projects = deps.getEnrichedProjects();
+    const filters: RssFilterParams = {
+      state: typeof req.query.state === 'string' ? req.query.state : null,
+      project: typeof req.query.project === 'string' ? req.query.project : null,
+      agency: typeof req.query.agency === 'string' ? req.query.agency : null,
+      category: typeof req.query.category === 'string' ? req.query.category : null,
+    };
+
+    const filteredFeed = filterRssFeed(deps.getFeed(), projects, filters);
+
+    const suffixParts: string[] = [];
+    const projectParam = filters.project?.trim() || null;
+    if (projectParam) {
+      const matched = projects.find(
+        (p) => p.id.toLowerCase() === projectParam.toLowerCase()
+      );
+      suffixParts.push(matched ? matched.name : projectParam);
+    }
+
+    const stateParam = filters.state?.trim().toUpperCase() || null;
+    if (stateParam && stateParam !== 'ALL') {
+      suffixParts.push(`${stateParam} Projects`);
+    }
+
+    const categoryParam = filters.category?.trim().toLowerCase() || null;
+    if (categoryParam && categoryParam !== 'all') {
+      const matchedCat = CATEGORIES.find((c) => c.id === categoryParam);
+      suffixParts.push(matchedCat ? matchedCat.label : filters.category!.trim());
+    }
+
+    const agencyParam = filters.agency?.trim() || null;
+    if (agencyParam) {
+      suffixParts.push(agencyParam);
+    }
+
+    const channelSuffix =
+      suffixParts.length > 0 ? ` — ${suffixParts.join(' · ')}` : undefined;
+
     const host = req.get('host');
     const selfUrl = host
       ? `${req.protocol}://${host}${req.originalUrl}`
       : 'https://www.federalregister.gov/';
-    const xml = buildRssFeed(deps.getFeed(), deps.getSyncStatus(), selfUrl);
+    const xml = buildRssFeed(
+      filteredFeed,
+      deps.getSyncStatus(),
+      selfUrl,
+      channelSuffix
+    );
     res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8');
     res.send(xml);
   });

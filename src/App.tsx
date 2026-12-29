@@ -19,9 +19,11 @@ import {
   type ImpactType,
 } from '../shared/baajaCatalog';
 import { STATE_CODE_TO_NAME } from './data/usStates';
+import { EIA_BASELINE_STATE_RATES } from './data/eiaBaselineRates';
 import { API_BASE, fetchDashboard, getFallbackDashboard, triggerSync } from './lib/api';
 import { MOTION } from './lib/motion';
-import { USProjectMap } from './components/USProjectMap';
+import { readUrlState, writeUrlState, type AppUrlState } from './lib/urlState';
+import { USProjectMap, type MapLayerMode } from './components/USProjectMap';
 import { ProjectDetailDrawer } from './components/ProjectDetailDrawer';
 import { FederalFeedView } from './components/FederalFeedView';
 import { RolloutTimelineView } from './components/RolloutTimelineView';
@@ -29,6 +31,7 @@ import { SourcesModal } from './components/SourcesModal';
 import { StateSummaryPanel } from './components/StateSummaryPanel';
 import { ExportMenu } from './components/ExportMenu';
 import { StatutesView } from './components/StatutesView';
+import { PermitEstimatorView } from './components/PermitEstimatorView';
 import { AiChatDrawer } from './components/AiChatDrawer';
 import { CommandPalette } from './components/CommandPalette';
 import {
@@ -40,7 +43,7 @@ import {
   useToasts,
 } from './components/ui/Primitives';
 
-type TabId = 'projects' | 'statutes' | 'feed' | 'timeline';
+type TabId = AppUrlState['tab'];
 type SortColumn = 'name' | 'states' | 'sector' | 'impact' | 'filing';
 type SortDir = 'asc' | 'desc';
 
@@ -54,15 +57,25 @@ function formatRelativeSync(iso: string | null): string {
 }
 
 export default function App() {
+  const initialUrl = useMemo(() => readUrlState(), []);
   const [data, setData] = useState<DashboardPayload>(() => getFallbackDashboard());
-  const [activeTab, setActiveTab] = useState<TabId>('projects');
-  const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>('all');
-  const [selectedImpact, setSelectedImpact] = useState<ImpactType | 'all'>('all');
-  const [selectedState, setSelectedState] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<TabId>(initialUrl.tab);
+  const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>(
+    initialUrl.category
+  );
+  const [selectedImpact, setSelectedImpact] = useState<ImpactType | 'all'>(
+    initialUrl.impact
+  );
+  const [selectedState, setSelectedState] = useState<string | null>(
+    initialUrl.state
+  );
+  const [searchQuery, setSearchQuery] = useState(initialUrl.q);
+  const [mapLayer, setMapLayer] = useState<MapLayerMode>(initialUrl.layer);
   const [sortCol, setSortCol] = useState<SortColumn | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>('asc');
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
+    initialUrl.project
+  );
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -70,6 +83,43 @@ export default function App() {
 
   const { toasts, pushToast } = useToasts();
   const today = useMemo(() => new Date(), []);
+
+  // Keep shareable URL query params in sync with active view, filters, map layer, and project drawer
+  useEffect(() => {
+    writeUrlState({
+      tab: activeTab,
+      category: selectedCategory,
+      impact: selectedImpact,
+      state: selectedState,
+      q: searchQuery,
+      project: selectedProjectId,
+      layer: mapLayer,
+    });
+  }, [
+    activeTab,
+    selectedCategory,
+    selectedImpact,
+    selectedState,
+    searchQuery,
+    selectedProjectId,
+    mapLayer,
+  ]);
+
+  // Restore state on browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readUrlState();
+      setActiveTab(next.tab);
+      setSelectedCategory(next.category);
+      setSelectedImpact(next.impact);
+      setSelectedState(next.state);
+      setSearchQuery(next.q);
+      setSelectedProjectId(next.project);
+      setMapLayer(next.layer);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -279,9 +329,10 @@ export default function App() {
             </button>
 
             {/* Gliding Underline Tabs */}
-            <nav className="flex items-center gap-5 sm:gap-6 h-full" aria-label="Views">
+            <nav className="flex items-center gap-4 sm:gap-6 h-full" aria-label="Views">
               {[
                 { id: 'projects' as const, label: 'Projects' },
+                { id: 'estimator' as const, label: 'Estimator' },
                 { id: 'statutes' as const, label: 'Statutes' },
                 {
                   id: 'feed' as const,
@@ -501,6 +552,9 @@ export default function App() {
                 onSelectProject={handleOpenProject}
                 onSelectState={setSelectedState}
                 onSelectImpact={setSelectedImpact}
+                stateRates={data.stateRates}
+                mapLayer={mapLayer}
+                onChangeMapLayer={setMapLayer}
               />
 
               {/* Contextual State Summary Strip */}
@@ -511,7 +565,11 @@ export default function App() {
                     stateCode={selectedState}
                     stateName={STATE_CODE_TO_NAME[selectedState] ?? selectedState}
                     projects={selectedStateProjects}
-                    stateRate={data.stateRates?.[selectedState] ?? null}
+                    stateRate={
+                      data.stateRates?.[selectedState] ??
+                      EIA_BASELINE_STATE_RATES[selectedState] ??
+                      null
+                    }
                     onClearState={() => setSelectedState(null)}
                     onSelectProject={handleOpenProject}
                     onAskAiAboutState={(name) =>
@@ -525,6 +583,9 @@ export default function App() {
                         detail: `${selectedStateProjects.length} projects`,
                         tone: 'success',
                       })
+                    }
+                    onNotify={(title, detail) =>
+                      pushToast({ title, detail, tone: 'success' })
                     }
                     apiBase={API_BASE}
                   />
@@ -716,6 +777,16 @@ export default function App() {
             </div>
           )}
 
+          {/* PERMIT & TIMELINE ESTIMATOR TAB */}
+          {activeTab === 'estimator' && (
+            <PermitEstimatorView
+              projects={data.projects}
+              onSelectProject={handleOpenProject}
+              onSelectStatute={handleSelectStatuteProjects}
+              onAskAi={handleAskAi}
+            />
+          )}
+
           {/* BILL & STATUTES TAB */}
           {activeTab === 'statutes' && (
             <StatutesView
@@ -782,6 +853,11 @@ export default function App() {
             setActiveTab(tab);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
+          onToggleEiaMap={() => {
+            setActiveTab('projects');
+            setMapLayer((prev) => (prev === 'projects' ? 'eia-res' : 'projects'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onAskAi={handleAskAi}
           onSyncNow={handleSyncNow}
           onOpenSources={() => setSourcesOpen(true)}
@@ -812,6 +888,7 @@ export default function App() {
           onNotify={(title, detail) =>
             pushToast({ title, detail, tone: 'success' })
           }
+          apiBase={API_BASE}
         />
 
         {/* Sources Dialog */}

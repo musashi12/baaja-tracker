@@ -1,12 +1,23 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, ExternalLink, FileText, ArrowRight, Scale, Sparkles } from 'lucide-react';
+import {
+  X,
+  ExternalLink,
+  FileText,
+  ArrowRight,
+  Scale,
+  Sparkles,
+  Link2,
+  Check,
+  Rss,
+} from 'lucide-react';
 import {
   IMPACT_META,
   STATUTES,
   type EnrichedProject,
 } from '../../shared/baajaCatalog';
 import { MOTION } from '../lib/motion';
+import { buildShareUrl } from '../lib/urlState';
 import { CopyButton } from './ui/Primitives';
 
 interface ProjectDetailDrawerProps {
@@ -14,6 +25,7 @@ interface ProjectDetailDrawerProps {
   onClose: () => void;
   onAskAi?: (project: EnrichedProject) => void;
   onNotify?: (title: string, detail?: string) => void;
+  apiBase?: string;
 }
 
 export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
@@ -21,7 +33,25 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
   onClose,
   onAskAi,
   onNotify,
+  apiBase = '',
 }) => {
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setLinkCopied(false);
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, [project?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (!project) return;
     const onKey = (e: KeyboardEvent) => {
@@ -30,6 +60,25 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [project, onClose]);
+
+  const handleCopyShareLink = async () => {
+    if (!project) return;
+    const url = buildShareUrl({ tab: 'projects', project: project.id });
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      onNotify?.('Link copied', project.name);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable in insecure contexts
+    }
+  };
+
+  const normalizedBase = apiBase.replace(/\/$/, '');
+  const projectRssHref = project
+    ? `${normalizedBase}/api/feed.xml?project=${encodeURIComponent(project.id)}`
+    : '';
 
   return (
     <AnimatePresence>
@@ -74,13 +123,54 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                   {project.sponsor} · {project.locationLabel}
                 </p>
               </div>
-              <button
-                onClick={onClose}
-                className="p-1.5 rounded-lg text-[#666A70] hover:text-[#111315] hover:bg-[#F3F2EE] transition-colors cursor-pointer shrink-0"
-                aria-label="Close panel"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  transition={MOTION.snappy}
+                  onClick={handleCopyShareLink}
+                  aria-label={linkCopied ? 'Link copied' : `Copy link to ${project.name}`}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                    linkCopied
+                      ? 'border-[#0F766E]/25 bg-[#0F766E]/[0.08] text-[#0F766E]'
+                      : 'border-[#E6E4DD] bg-white text-[#575B61] hover:text-[#111315] hover:bg-[#F8F8F6]'
+                  }`}
+                >
+                  <AnimatePresence mode="wait" initial={false}>
+                    {linkCopied ? (
+                      <motion.span
+                        key="check"
+                        initial={{ scale: 0.6, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.6, opacity: 0 }}
+                        transition={MOTION.snappy}
+                        className="inline-flex items-center"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="link"
+                        initial={{ scale: 0.6, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.6, opacity: 0 }}
+                        transition={MOTION.snappy}
+                        className="inline-flex items-center"
+                      >
+                        <Link2 className="w-3.5 h-3.5" />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <span>{linkCopied ? 'Copied' : 'Share'}</span>
+                </motion.button>
+                <button
+                  onClick={onClose}
+                  className="p-1.5 rounded-lg text-[#666A70] hover:text-[#111315] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
+                  aria-label="Close panel"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Body */}
@@ -307,17 +397,30 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-3.5 border-t border-[#EFECE6] bg-[#FAFAF8] flex items-center justify-between text-xs text-[#666A70]">
+            <div className="px-6 py-3.5 border-t border-[#EFECE6] bg-[#FAFAF8] flex items-center justify-between gap-3 text-xs text-[#666A70]">
               <span className="truncate">Source: {project.sourceLabel}</span>
-              <a
-                href={project.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-[#0F766E] hover:underline shrink-0"
-              >
-                Official portal
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              <div className="flex items-center gap-3 shrink-0">
+                <a
+                  href={projectRssHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`Follow RSS filings for ${project.name}`}
+                  className="inline-flex items-center gap-1 text-[#575B61] hover:text-[#0F766E] transition-colors"
+                >
+                  <Rss className="w-3.5 h-3.5 text-[#0F766E]" />
+                  <span>Follow RSS</span>
+                </a>
+                <span className="text-[#D4D2CB]">·</span>
+                <a
+                  href={project.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-[#0F766E] hover:underline"
+                >
+                  Official portal
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
           </motion.aside>
         </motion.div>

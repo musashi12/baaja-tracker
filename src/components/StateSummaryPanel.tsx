@@ -1,6 +1,15 @@
-import React, { useMemo } from 'react';
-import { motion } from 'motion/react';
-import { ArrowUpRight, Download, ExternalLink, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowUpRight,
+  Check,
+  Download,
+  ExternalLink,
+  Link2,
+  Rss,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import {
   IMPACT_META,
   type EnrichedProject,
@@ -9,6 +18,7 @@ import {
   type StateElectricityMetric,
 } from '../../shared/baajaCatalog';
 import { MOTION } from '../lib/motion';
+import { buildShareUrl } from '../lib/urlState';
 
 interface StateSummaryPanelProps {
   stateCode: string;
@@ -19,6 +29,7 @@ interface StateSummaryPanelProps {
   onSelectProject: (p: EnrichedProject) => void;
   onAskAiAboutState?: (stateName: string) => void;
   onExportCsv?: () => void;
+  onNotify?: (title: string, detail?: string) => void;
   apiBase: string;
 }
 
@@ -38,8 +49,38 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
   onSelectProject,
   onAskAiAboutState,
   onExportCsv,
+  onNotify,
   apiBase,
 }) => {
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setLinkCopied(false);
+    if (copyTimerRef.current) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+  }, [stateCode]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyStateLink = async () => {
+    const url = buildShareUrl({ tab: 'projects', state: stateCode });
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      onNotify?.('Link copied', `${stateName} (${stateCode})`);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable in insecure contexts
+    }
+  };
   const impactBreakdown = useMemo(() => {
     const counts: Record<ImpactType, number> = {
       accelerated: 0,
@@ -77,6 +118,9 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
 
   const normalizedBase = apiBase.replace(/\/$/, '');
   const csvHref = `${normalizedBase}/api/export/projects.csv?state=${encodeURIComponent(
+    stateCode
+  )}`;
+  const rssHref = `${normalizedBase}/api/feed.xml?state=${encodeURIComponent(
     stateCode
   )}`;
 
@@ -157,6 +201,57 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
               <span>Analyze {stateCode}</span>
             </motion.button>
           )}
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.96 }}
+            transition={MOTION.snappy}
+            onClick={handleCopyStateLink}
+            aria-label={linkCopied ? 'Link copied' : `Copy link to ${stateName}`}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+              linkCopied
+                ? 'border-[#0F766E]/25 bg-[#0F766E]/[0.08] text-[#0F766E]'
+                : 'border-[#E5E4DF] bg-white text-[#111315] hover:border-[#111315]/25 hover:bg-[#FAFAF8]'
+            }`}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {linkCopied ? (
+                <motion.span
+                  key="check"
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={MOTION.snappy}
+                  className="inline-flex items-center"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="link"
+                  initial={{ scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.6, opacity: 0 }}
+                  transition={MOTION.snappy}
+                  className="inline-flex items-center"
+                >
+                  <Link2 className="w-3.5 h-3.5 text-[#666A70]" />
+                </motion.span>
+              )}
+            </AnimatePresence>
+            <span className="hidden sm:inline">
+              {linkCopied ? 'Copied' : 'Copy link'}
+            </span>
+          </motion.button>
+          <a
+            href={rssHref}
+            target="_blank"
+            rel="noreferrer"
+            title={`Subscribe to RSS filings for ${stateName}`}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E5E4DF] bg-white text-xs font-medium text-[#111315] hover:border-[#111315]/25 hover:bg-[#FAFAF8] transition-colors"
+          >
+            <Rss className="w-3.5 h-3.5 text-[#0F766E]" />
+            <span>RSS</span>
+          </a>
           <a
             href={csvHref}
             download

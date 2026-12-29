@@ -47,7 +47,7 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
     };
   }, [open]);
 
-  const { csvUrl, jsonUrl, rssUrl, hasActiveFilter } = useMemo(() => {
+  const { csvUrl, jsonUrl, rssUrl, hasActiveFilter, hasRssFilter } = useMemo(() => {
     const base = apiBase.replace(/\/$/, '');
     const params = new URLSearchParams();
     if (stateFilter) params.set('state', stateFilter);
@@ -60,11 +60,19 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
     const qs = params.toString();
     const suffix = qs ? `?${qs}` : '';
 
+    const rssParams = new URLSearchParams();
+    if (stateFilter) rssParams.set('state', stateFilter);
+    if (categoryFilter && categoryFilter !== 'all') {
+      rssParams.set('category', categoryFilter);
+    }
+    const rssQs = rssParams.toString();
+
     return {
       csvUrl: `${base}/api/export/projects.csv${suffix}`,
       jsonUrl: `${base}/api/export/projects.json${suffix}`,
-      rssUrl: `${base}/api/feed.xml`,
+      rssUrl: `${base}/api/feed.xml${rssQs ? `?${rssQs}` : ''}`,
       hasActiveFilter: qs.length > 0,
+      hasRssFilter: rssQs.length > 0,
     };
   }, [apiBase, stateFilter, categoryFilter, impactFilter]);
 
@@ -147,7 +155,9 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
               className="flex items-center gap-2.5 px-3 py-2 text-xs text-[#111315] hover:bg-[#F8F8F6] hover:text-[#0F766E] transition-colors"
             >
               <Rss className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
-              <span className="font-medium">Subscribe via RSS</span>
+              <span className="font-medium">
+                {hasRssFilter ? 'Filtered RSS feed' : 'Subscribe via RSS'}
+              </span>
             </a>
           </motion.div>
         )}

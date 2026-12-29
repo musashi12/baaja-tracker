@@ -11,6 +11,8 @@ import {
   ArrowRight,
   Clock,
   Layers,
+  Calculator,
+  Zap,
 } from 'lucide-react';
 import {
   IMPACT_META,
@@ -21,7 +23,7 @@ import { STATE_CODE_TO_NAME } from '../data/usStates';
 import { MOTION } from '../lib/motion';
 import { Kbd } from './ui/Primitives';
 
-export type PaletteTabId = 'projects' | 'statutes' | 'feed' | 'timeline';
+export type PaletteTabId = 'projects' | 'estimator' | 'statutes' | 'feed' | 'timeline';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -31,6 +33,7 @@ interface CommandPaletteProps {
   onSelectState: (stateCode: string) => void;
   onSelectStatute: (citation: string) => void;
   onSwitchTab: (tab: PaletteTabId) => void;
+  onToggleEiaMap?: () => void;
   onAskAi: (question: string) => void;
   onSyncNow: () => void;
   onOpenSources: () => void;
@@ -55,6 +58,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onSelectState,
   onSelectStatute,
   onSwitchTab,
+  onToggleEiaMap,
   onAskAi,
   onSyncNow,
   onOpenSources,
@@ -206,6 +210,33 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         },
       },
       {
+        id: 'nav-estimator',
+        group: 'Navigation',
+        title: 'Open BAAJA Permit & Timeline Estimator',
+        subtitle: 'Check if BAAJA exemptions, caps, or §2107 rules apply to a project',
+        badge: 'Tool',
+        icon: <Calculator className="w-3.5 h-3.5 text-[#0F766E]" />,
+        onSelect: () => {
+          onClose();
+          onSwitchTab('estimator');
+        },
+      },
+      ...(onToggleEiaMap
+        ? [
+            {
+              id: 'act-eia-map',
+              group: 'Navigation' as const,
+              title: 'View EIA Electricity Rates Map Layer',
+              subtitle: 'Overlay state residential & industrial ¢/kWh rates with §2107 projects',
+              icon: <Zap className="w-3.5 h-3.5 text-[#D97706]" />,
+              onSelect: () => {
+                onClose();
+                onToggleEiaMap();
+              },
+            },
+          ]
+        : []),
+      {
         id: 'nav-statutes',
         group: 'Navigation',
         title: 'View Enacted Statutes',
@@ -282,6 +313,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     onSelectState,
     onSelectStatute,
     onSwitchTab,
+    onToggleEiaMap,
     onSyncNow,
     onOpenSources,
   ]);

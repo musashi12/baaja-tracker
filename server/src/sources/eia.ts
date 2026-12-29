@@ -57,6 +57,9 @@ export async function fetchEiaStateRates(): Promise<EiaSyncResult> {
     const res = await fetch(url, {
       headers: {
         Accept: 'application/json',
+        'User-Agent':
+          'Mozilla/5.0 (compatible; BAAJA-Tracker/2.0; +https://baaja-tracker-web.onrender.com)',
+        'Accept-Language': 'en-US,en;q=0.9',
       },
       signal: controller.signal,
     });

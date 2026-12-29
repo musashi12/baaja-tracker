@@ -20,6 +20,7 @@ import {
   createExportsRouter,
   escapeCsvCell,
   escapeXml,
+  filterRssFeed,
   projectsToCsv,
 } from '../src/routes/exports.js';
 import { handleChatQuery } from '../src/chat.js';
@@ -369,6 +370,100 @@ describe('Exports Router & Formatting (CSV, JSON, RSS, Stats)', () => {
     assert.ok(emptyXml.includes('<channel>'));
     assert.ok(emptyXml.includes('</channel>\n</rss>'));
     assert.equal((emptyXml.match(/<item>/g) ?? []).length, 0);
+  });
+
+  it('filters GET /api/feed.xml by project, state, agency, and handles unmatched filters cleanly', async () => {
+    // 1. Filter by project
+    const projectRes = await fetch(
+      `${baseUrl}/api/feed.xml?project=grain-belt-express`
+    );
+    assert.equal(projectRes.status, 200);
+    assert.equal(
+      projectRes.headers.get('content-type'),
+      'application/rss+xml; charset=utf-8'
+    );
+    const projectXml = await projectRes.text();
+    assert.equal((projectXml.match(/<item>/g) ?? []).length, 1);
+    assert.ok(
+      projectXml.includes(
+        '<title>BAAJA Tracker — Live Federal Register Filings — Grain Belt Express (Phase 1 &amp; 2)</title>'
+      )
+    );
+    assert.ok(projectXml.includes('2026-99001'));
+    assert.ok(!projectXml.includes('2026-88002'));
+
+    // 2. Filter by state (case-insensitive)
+    const stateRes = await fetch(`${baseUrl}/api/feed.xml?state=LA`);
+    assert.equal(stateRes.status, 200);
+    const stateXml = await stateRes.text();
+    assert.equal((stateXml.match(/<item>/g) ?? []).length, 1);
+    assert.ok(
+      stateXml.includes(
+        '<title>BAAJA Tracker — Live Federal Register Filings — LA Projects</title>'
+      )
+    );
+    assert.ok(stateXml.includes('2026-88002'));
+    assert.ok(!stateXml.includes('2026-99001'));
+
+    // 3. Filter by agency (case-insensitive substring)
+    const agencyRes = await fetch(`${baseUrl}/api/feed.xml?agency=commerce`);
+    assert.equal(agencyRes.status, 200);
+    const agencyXml = await agencyRes.text();
+    assert.equal((agencyXml.match(/<item>/g) ?? []).length, 1);
+    assert.ok(agencyXml.includes('2026-88002'));
+    assert.ok(!agencyXml.includes('2026-99001'));
+
+    // 4. Unmatched filter returns valid empty RSS 2.0 with XML escaping
+    const unmatchedRes = await fetch(
+      `${baseUrl}/api/feed.xml?state=ZZ&agency=${encodeURIComponent('Foo & <Bar>')}`
+    );
+    assert.equal(unmatchedRes.status, 200);
+    assert.equal(
+      unmatchedRes.headers.get('content-type'),
+      'application/rss+xml; charset=utf-8'
+    );
+    const unmatchedXml = await unmatchedRes.text();
+    assert.ok(unmatchedXml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+    assert.ok(unmatchedXml.includes('<rss version="2.0"'));
+    assert.ok(unmatchedXml.includes('<channel>'));
+    assert.ok(unmatchedXml.includes('</channel>\n</rss>'));
+    assert.equal((unmatchedXml.match(/<item>/g) ?? []).length, 0);
+    assert.ok(unmatchedXml.includes('Foo &amp; &lt;Bar&gt;'));
+    assert.equal(
+      /&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/.test(unmatchedXml),
+      false,
+      'Filtered RSS XML must not contain unescaped ampersands'
+    );
+
+    // 5. Pure helper merges project.liveFilings not in feed, deduplicates, and sorts newest-first
+    const extraFiling: FederalFiling = {
+      documentNumber: '2026-99500',
+      title: 'Supplemental Grain Belt Express Permit Notice',
+      type: 'Notice',
+      publicationDate: '2026-12-25',
+      agency: 'Department of Energy',
+      htmlUrl: 'https://www.federalregister.gov/d/2026-99500',
+      abstract: null,
+      matchedProjectId: 'grain-belt-express',
+      matchedProjectName: 'Grain Belt Express (Phase 1 & 2)',
+    };
+    const projectsWithExtra: EnrichedProject[] = enrichedProjects.map((p) =>
+      p.id === 'grain-belt-express'
+        ? { ...p, liveFilings: [...p.liveFilings, extraFiling] }
+        : p
+    );
+    const mergedProjectFeed = filterRssFeed(sampleFilings, projectsWithExtra, {
+      project: 'grain-belt-express',
+    });
+    assert.equal(mergedProjectFeed.length, 2);
+    assert.equal(mergedProjectFeed[0].documentNumber, '2026-99500');
+    assert.equal(mergedProjectFeed[1].documentNumber, '2026-99001');
+
+    const categoryFeed = filterRssFeed(sampleFilings, projectsWithExtra, {
+      category: 'gas-lng',
+    });
+    assert.equal(categoryFeed.length, 1);
+    assert.equal(categoryFeed[0].documentNumber, '2026-88002');
   });
 
   it('serves GET /api/stats with totals matching PROJECTS_CATALOG.length and accurate aggregates', async () => {

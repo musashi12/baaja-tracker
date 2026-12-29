@@ -13,7 +13,7 @@
     "start:server": "node dist-server/server/src/index.js",
     "sync": "tsx server/src/syncCli.ts",
     "sync:prod": "node dist-server/server/src/syncCli.js",
-    "test:server": "tsx --test server/tests/api.test.ts",
+    "test:server": "tsx --test server/tests/api.test.ts server/tests/estimator.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
