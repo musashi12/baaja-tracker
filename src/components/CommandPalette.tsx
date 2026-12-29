@@ -1,19 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  Search,
-  Sparkles,
-  MapPin,
-  Scale,
-  Compass,
-  RefreshCw,
-  FileText,
-  ArrowRight,
-  Clock,
-  Layers,
-  Calculator,
-  Zap,
-} from 'lucide-react';
+import { Search, ArrowRight } from 'lucide-react';
 import {
   IMPACT_META,
   STATUTES,
@@ -46,7 +33,6 @@ interface PaletteItem {
   subtitle?: string;
   badge?: string;
   dotColor?: string;
-  icon: React.ReactNode;
   onSelect: () => void;
 }
 
@@ -109,7 +95,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         ? 'Press Enter or Tab to query live filings & project catalog'
         : 'Query all tracked projects, statutes, and live Federal Register filings',
       badge: 'AI',
-      icon: <Sparkles className="w-4 h-4 text-[#0F766E]" />,
       onSelect: () => {
         onClose();
         onAskAi(aiQuestion);
@@ -134,12 +119,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: `${p.sponsor} · ${p.subSector}`,
         badge: p.states.join(', '),
         dotColor: impact.color,
-        icon: (
-          <span
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: impact.color }}
-          />
-        ),
         onSelect: () => {
           onClose();
           onSelectProject(p);
@@ -164,7 +143,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: st.name,
         subtitle: `Filter map & table to ${st.count} tracked ${st.count === 1 ? 'project' : 'projects'}`,
         badge: st.code,
-        icon: <MapPin className="w-3.5 h-3.5 text-[#575B61]" />,
         onSelect: () => {
           onClose();
           onSelectState(st.code);
@@ -188,7 +166,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: `${st.citation} — ${st.title}`,
         subtitle: st.effectiveTiming,
         badge: st.division.includes('EPW') ? 'Div A' : 'Div B',
-        icon: <Scale className="w-3.5 h-3.5 text-[#0F766E]" />,
         onSelect: () => {
           onClose();
           onSelectStatute(st.citation);
@@ -203,7 +180,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         group: 'Navigation',
         title: 'View Projects & Map',
         subtitle: 'Interactive U.S. map and full tracked project table',
-        icon: <Compass className="w-3.5 h-3.5 text-[#575B61]" />,
         onSelect: () => {
           onClose();
           onSwitchTab('projects');
@@ -215,7 +191,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         title: 'Open BAAJA Permit & Timeline Estimator',
         subtitle: 'Check if BAAJA exemptions, caps, or §2107 rules apply to a project',
         badge: 'Tool',
-        icon: <Calculator className="w-3.5 h-3.5 text-[#0F766E]" />,
         onSelect: () => {
           onClose();
           onSwitchTab('estimator');
@@ -228,7 +203,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               group: 'Navigation' as const,
               title: 'View EIA Electricity Rates Map Layer',
               subtitle: 'Overlay state residential & industrial ¢/kWh rates with §2107 projects',
-              icon: <Zap className="w-3.5 h-3.5 text-[#D97706]" />,
+              badge: 'Map',
               onSelect: () => {
                 onClose();
                 onToggleEiaMap();
@@ -241,7 +216,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         group: 'Navigation',
         title: 'View Enacted Statutes',
         subtitle: 'Division A (EPW) & Division B (ENR) provisions',
-        icon: <Scale className="w-3.5 h-3.5 text-[#575B61]" />,
         onSelect: () => {
           onClose();
           onSwitchTab('statutes');
@@ -252,7 +226,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         group: 'Navigation',
         title: 'View Live Federal Feed',
         subtitle: 'Latest Federal Register notices across agencies',
-        icon: <FileText className="w-3.5 h-3.5 text-[#575B61]" />,
         onSelect: () => {
           onClose();
           onSwitchTab('feed');
@@ -263,7 +236,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         group: 'Navigation',
         title: 'View Statutory Timeline',
         subtitle: 'FERC, NEPA, and DOE rollout milestones + grid queue',
-        icon: <Clock className="w-3.5 h-3.5 text-[#575B61]" />,
         onSelect: () => {
           onClose();
           onSwitchTab('timeline');
@@ -274,7 +246,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         group: 'Navigation',
         title: 'Sync Federal Register Now',
         subtitle: 'Trigger a live refresh from federalregister.gov',
-        icon: <RefreshCw className="w-3.5 h-3.5 text-[#0F766E]" />,
         onSelect: () => {
           onClose();
           onSyncNow();
@@ -285,7 +256,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         group: 'Navigation',
         title: 'Inspect Data Sources & Sync Architecture',
         subtitle: 'Federal Register, EIA, CourtListener, Congress.gov',
-        icon: <Layers className="w-3.5 h-3.5 text-[#575B61]" />,
         onSelect: () => {
           onClose();
           onOpenSources();
@@ -405,7 +375,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   }}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0F766E]/[0.08] text-[#0F766E] text-[11px] font-medium hover:bg-[#0F766E]/[0.14] transition-colors cursor-pointer shrink-0"
                 >
-                  <Sparkles className="w-3 h-3" />
                   <span>Ask AI</span>
                   <Kbd className="bg-white/80 border-[#0F766E]/20 text-[#0F766E]">Tab</Kbd>
                 </button>
@@ -441,10 +410,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                               className="absolute inset-0 rounded-xl bg-[#F4F3EE]"
                             />
                           )}
-                          <div className="relative z-10 flex items-center gap-3 min-w-0">
-                            <span className="w-7 h-7 rounded-lg bg-white border border-[#EAE8E2] flex items-center justify-center shrink-0">
-                              {item.icon}
-                            </span>
+                          <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                            {item.dotColor && (
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: item.dotColor }}
+                              />
+                            )}
                             <div className="min-w-0">
                               <div className="text-xs font-medium text-[#111315] truncate">
                                 {item.title}

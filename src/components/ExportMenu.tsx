@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDown, Download, FileCode2, FileSpreadsheet, Rss } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { MOTION } from '../lib/motion';
 
 interface ExportMenuProps {
@@ -91,7 +91,6 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
             : 'bg-[#F8F8F6] border-[#E8E6DF] text-[#111315] hover:bg-white hover:border-[#D4D1C9]'
         }`}
       >
-        <Download className="w-3.5 h-3.5 text-[#666A70]" />
         <span>Export</span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-[#8A8E94] transition-transform duration-150 ${
@@ -124,10 +123,9 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
                 setOpen(false);
                 onExported?.('CSV');
               }}
-              className="flex items-center gap-2.5 px-3 py-2 text-xs text-[#111315] hover:bg-[#F8F8F6] hover:text-[#0F766E] transition-colors"
+              className="block px-3 py-2 text-xs font-medium text-[#111315] hover:bg-[#F8F8F6] hover:text-[#0F766E] transition-colors"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#666A70] shrink-0" />
-              <span className="font-medium">Download CSV</span>
+              Download CSV
             </a>
 
             <a
@@ -138,10 +136,9 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
                 setOpen(false);
                 onExported?.('JSON');
               }}
-              className="flex items-center gap-2.5 px-3 py-2 text-xs text-[#111315] hover:bg-[#F8F8F6] hover:text-[#0F766E] transition-colors"
+              className="block px-3 py-2 text-xs font-medium text-[#111315] hover:bg-[#F8F8F6] hover:text-[#0F766E] transition-colors"
             >
-              <FileCode2 className="w-3.5 h-3.5 text-[#666A70] shrink-0" />
-              <span className="font-medium">Download JSON</span>
+              Download JSON
             </a>
 
             <div className="my-1 border-t border-[#EFECE6]" />
@@ -152,12 +149,9 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
               target="_blank"
               rel="noreferrer"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2 text-xs text-[#111315] hover:bg-[#F8F8F6] hover:text-[#0F766E] transition-colors"
+              className="block px-3 py-2 text-xs font-medium text-[#111315] hover:bg-[#F8F8F6] hover:text-[#0F766E] transition-colors"
             >
-              <Rss className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
-              <span className="font-medium">
-                {hasRssFilter ? 'Filtered RSS feed' : 'Subscribe via RSS'}
-              </span>
+              {hasRssFilter ? 'Filtered RSS feed' : 'Subscribe via RSS'}
             </a>
           </motion.div>
         )}

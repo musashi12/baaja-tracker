@@ -1,16 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  X,
-  ExternalLink,
-  FileText,
-  ArrowRight,
-  Scale,
-  Sparkles,
-  Link2,
-  Check,
-  Rss,
-} from 'lucide-react';
+import { X, ExternalLink } from 'lucide-react';
 import {
   IMPACT_META,
   STATUTES,
@@ -130,38 +120,13 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                   transition={MOTION.snappy}
                   onClick={handleCopyShareLink}
                   aria-label={linkCopied ? 'Link copied' : `Copy link to ${project.name}`}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
                     linkCopied
                       ? 'border-[#0F766E]/25 bg-[#0F766E]/[0.08] text-[#0F766E]'
                       : 'border-[#E6E4DD] bg-white text-[#575B61] hover:text-[#111315] hover:bg-[#F8F8F6]'
                   }`}
                 >
-                  <AnimatePresence mode="wait" initial={false}>
-                    {linkCopied ? (
-                      <motion.span
-                        key="check"
-                        initial={{ scale: 0.6, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.6, opacity: 0 }}
-                        transition={MOTION.snappy}
-                        className="inline-flex items-center"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </motion.span>
-                    ) : (
-                      <motion.span
-                        key="link"
-                        initial={{ scale: 0.6, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.6, opacity: 0 }}
-                        transition={MOTION.snappy}
-                        className="inline-flex items-center"
-                      >
-                        <Link2 className="w-3.5 h-3.5" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                  <span>{linkCopied ? 'Copied' : 'Share'}</span>
+                  {linkCopied ? 'Copied' : 'Share'}
                 </motion.button>
                 <button
                   onClick={onClose}
@@ -218,10 +183,9 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                       transition={MOTION.snappy}
                       type="button"
                       onClick={() => onAskAi(project)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0F766E]/[0.08] text-[#0F766E] text-[11px] font-medium hover:bg-[#0F766E]/[0.15] transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-full bg-[#0F766E]/[0.08] text-[#0F766E] text-[11px] font-medium hover:bg-[#0F766E]/[0.15] transition-colors cursor-pointer"
                     >
-                      <Sparkles className="w-3 h-3" />
-                      <span>Ask AI</span>
+                      Ask AI
                     </motion.button>
                   )}
                 </div>
@@ -241,8 +205,7 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                   </p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[#0F766E]/[0.045] border border-[#0F766E]/20">
-                  <div className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F766E] mb-1">
-                    <ArrowRight className="w-3 h-3" />
+                  <div className="text-[11px] font-medium text-[#0F766E] mb-1">
                     Under BAAJA
                   </div>
                   <p className="text-xs text-[#111315] leading-relaxed">
@@ -297,10 +260,7 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                           {filing.title}
                         </a>
                         <div className="flex items-center justify-between gap-2 mt-1.5 text-[11px] text-[#8A8E94]">
-                          <span className="inline-flex items-center gap-1 truncate">
-                            <FileText className="w-3 h-3 shrink-0" />
-                            {filing.agency}
-                          </span>
+                          <span className="truncate">{filing.agency}</span>
                           <a
                             href={filing.htmlUrl}
                             target="_blank"
@@ -349,10 +309,7 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                           {c.caseName}
                         </p>
                         <div className="flex items-center justify-between gap-2 mt-1.5 text-[11px] text-[#8A8E94]">
-                          <span className="inline-flex items-center gap-1 truncate">
-                            <Scale className="w-3 h-3 shrink-0" />
-                            {c.court}
-                          </span>
+                          <span className="truncate">{c.court}</span>
                           <ExternalLink className="w-3 h-3 shrink-0 opacity-60 group-hover:opacity-100" />
                         </div>
                       </a>
@@ -405,10 +362,9 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                   target="_blank"
                   rel="noreferrer"
                   title={`Follow RSS filings for ${project.name}`}
-                  className="inline-flex items-center gap-1 text-[#575B61] hover:text-[#0F766E] transition-colors"
+                  className="text-[#575B61] hover:text-[#0F766E] transition-colors"
                 >
-                  <Rss className="w-3.5 h-3.5 text-[#0F766E]" />
-                  <span>Follow RSS</span>
+                  Follow RSS
                 </a>
                 <span className="text-[#D4D2CB]">·</span>
                 <a

@@ -1,15 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import {
-  ArrowUpRight,
-  Check,
-  Download,
-  ExternalLink,
-  Link2,
-  Rss,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowUpRight, ExternalLink, X } from 'lucide-react';
 import {
   IMPACT_META,
   type EnrichedProject,
@@ -195,10 +186,9 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
               transition={MOTION.snappy}
               type="button"
               onClick={() => onAskAiAboutState(stateName)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F766E]/[0.08] border border-[#0F766E]/20 text-xs font-medium text-[#0F766E] hover:bg-[#0F766E]/[0.14] transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#0F766E]/[0.08] border border-[#0F766E]/20 text-xs font-medium text-[#0F766E] hover:bg-[#0F766E]/[0.14] transition-colors cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Analyze {stateCode}</span>
+              Analyze {stateCode}
             </motion.button>
           )}
           <motion.button
@@ -207,59 +197,30 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
             transition={MOTION.snappy}
             onClick={handleCopyStateLink}
             aria-label={linkCopied ? 'Link copied' : `Copy link to ${stateName}`}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+            className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
               linkCopied
                 ? 'border-[#0F766E]/25 bg-[#0F766E]/[0.08] text-[#0F766E]'
                 : 'border-[#E5E4DF] bg-white text-[#111315] hover:border-[#111315]/25 hover:bg-[#FAFAF8]'
             }`}
           >
-            <AnimatePresence mode="wait" initial={false}>
-              {linkCopied ? (
-                <motion.span
-                  key="check"
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.6, opacity: 0 }}
-                  transition={MOTION.snappy}
-                  className="inline-flex items-center"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                </motion.span>
-              ) : (
-                <motion.span
-                  key="link"
-                  initial={{ scale: 0.6, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.6, opacity: 0 }}
-                  transition={MOTION.snappy}
-                  className="inline-flex items-center"
-                >
-                  <Link2 className="w-3.5 h-3.5 text-[#666A70]" />
-                </motion.span>
-              )}
-            </AnimatePresence>
-            <span className="hidden sm:inline">
-              {linkCopied ? 'Copied' : 'Copy link'}
-            </span>
+            {linkCopied ? 'Copied' : 'Share'}
           </motion.button>
           <a
             href={rssHref}
             target="_blank"
             rel="noreferrer"
             title={`Subscribe to RSS filings for ${stateName}`}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#E5E4DF] bg-white text-xs font-medium text-[#111315] hover:border-[#111315]/25 hover:bg-[#FAFAF8] transition-colors"
+            className="px-2.5 py-1.5 rounded-lg border border-[#E5E4DF] bg-white text-xs font-medium text-[#111315] hover:border-[#111315]/25 hover:bg-[#FAFAF8] transition-colors"
           >
-            <Rss className="w-3.5 h-3.5 text-[#0F766E]" />
-            <span>RSS</span>
+            RSS
           </a>
           <a
             href={csvHref}
             download
             onClick={() => onExportCsv?.()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E4DF] bg-white text-xs font-medium text-[#111315] hover:border-[#111315]/25 hover:bg-[#FAFAF8] transition-colors"
+            className="px-3 py-1.5 rounded-lg border border-[#E5E4DF] bg-white text-xs font-medium text-[#111315] hover:border-[#111315]/25 hover:bg-[#FAFAF8] transition-colors"
           >
-            <Download className="w-3.5 h-3.5 text-[#666A70]" />
-            <span>CSV</span>
+            CSV
           </a>
           <button
             type="button"

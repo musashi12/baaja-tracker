@@ -1,13 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import {
-  ArrowRight,
-  CalendarClock,
-  CheckCircle2,
-  RotateCcw,
-  Scale,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import {
   IMPACT_META,
   LAW_METADATA,
@@ -231,14 +224,12 @@ export const PermitEstimatorView: React.FC<PermitEstimatorViewProps> = ({
               whileTap={{ scale: 0.96 }}
               transition={MOTION.snappy}
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#575B61] hover:text-[#111315] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#575B61] hover:text-[#111315] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
               Reset
             </motion.button>
           )}
-          <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[11px] text-[#8A8E94] px-2.5 py-1 rounded-full bg-[#F8F8F6] border border-[#EFECE6]">
-            <Scale className="w-3 h-3 text-[#0F766E]" />
+          <span className="font-mono-tabular text-[11px] text-[#8A8E94] px-2.5 py-1 rounded-full bg-[#F8F8F6] border border-[#EFECE6]">
             Enacted P.L. 119-155
           </span>
         </div>
@@ -426,7 +417,6 @@ export const PermitEstimatorView: React.FC<PermitEstimatorViewProps> = ({
 
                 {result.nextDeadline && (
                   <span className="inline-flex items-center gap-1.5 text-[11px] text-[#575B61] font-mono-tabular">
-                    <CalendarClock className="w-3.5 h-3.5 text-[#8A8E94] shrink-0" />
                     <span className="font-semibold text-[#111315]">
                       {result.nextDeadline.dateLabel}
                     </span>
@@ -554,9 +544,9 @@ export const PermitEstimatorView: React.FC<PermitEstimatorViewProps> = ({
               <ul className="space-y-3.5">
                 {result.keyRules.map((rule) => (
                   <li key={rule.title} className="flex items-start gap-3">
-                    <CheckCircle2
-                      className="w-4 h-4 mt-0.5 shrink-0"
-                      style={{ color: tone.dot }}
+                    <span
+                      className="w-1.5 h-1.5 rounded-full mt-2 shrink-0"
+                      style={{ backgroundColor: tone.dot }}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -685,10 +675,9 @@ export const PermitEstimatorView: React.FC<PermitEstimatorViewProps> = ({
                 whileTap={{ scale: 0.97 }}
                 transition={MOTION.snappy}
                 onClick={handleAskScenario}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#111315] text-white text-xs font-medium hover:bg-[#1F2328] transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#111315] text-white text-xs font-medium hover:bg-[#1F2328] transition-colors cursor-pointer"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#5EEAD4]" />
-                <span>Ask AI about this scenario</span>
+                Ask AI about this scenario
               </motion.button>
             </div>
           </article>

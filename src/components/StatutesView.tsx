@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Search, X } from 'lucide-react';
 import {
   LAW_METADATA,
   STATUTES,
@@ -183,10 +183,9 @@ export const StatutesView: React.FC<StatutesViewProps> = ({
                             onClick={() =>
                               onAskAiStatute(statute.citation, statute.title)
                             }
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#575B61] hover:text-[#111315] transition-colors cursor-pointer"
+                            className="text-xs font-medium text-[#575B61] hover:text-[#111315] transition-colors cursor-pointer"
                           >
-                            <Sparkles className="w-3 h-3 text-[#0F766E]" />
-                            <span>Explain</span>
+                            Explain
                           </button>
                         )}
                         {count > 0 ? (
