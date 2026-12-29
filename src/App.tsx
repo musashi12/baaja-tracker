@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import {
+  Search,
+  ArrowUpRight,
+  RotateCcw,
+  ArrowUpDown,
+  ChevronUp,
+  ChevronDown,
+  X,
+} from 'lucide-react';
 import {
   CATEGORIES,
   IMPACT_META,
@@ -11,6 +20,7 @@ import {
 } from '../shared/baajaCatalog';
 import { STATE_CODE_TO_NAME } from './data/usStates';
 import { API_BASE, fetchDashboard, getFallbackDashboard, triggerSync } from './lib/api';
+import { MOTION } from './lib/motion';
 import { USProjectMap } from './components/USProjectMap';
 import { ProjectDetailDrawer } from './components/ProjectDetailDrawer';
 import { FederalFeedView } from './components/FederalFeedView';
@@ -20,8 +30,19 @@ import { StateSummaryPanel } from './components/StateSummaryPanel';
 import { ExportMenu } from './components/ExportMenu';
 import { StatutesView } from './components/StatutesView';
 import { AiChatDrawer } from './components/AiChatDrawer';
+import { CommandPalette } from './components/CommandPalette';
+import {
+  AnimatedNumber,
+  Kbd,
+  StatusDot,
+  StatuteHoverPill,
+  ToastStack,
+  useToasts,
+} from './components/ui/Primitives';
 
 type TabId = 'projects' | 'statutes' | 'feed' | 'timeline';
+type SortColumn = 'name' | 'states' | 'sector' | 'impact' | 'filing';
+type SortDir = 'asc' | 'desc';
 
 function formatRelativeSync(iso: string | null): string {
   if (!iso) return 'Static snapshot';
@@ -39,9 +60,15 @@ export default function App() {
   const [selectedImpact, setSelectedImpact] = useState<ImpactType | 'all'>('all');
   const [selectedState, setSelectedState] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortCol, setSortCol] = useState<SortColumn | null>(null);
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [pendingAiQuestion, setPendingAiQuestion] = useState<string | null>(null);
 
+  const { toasts, pushToast } = useToasts();
   const today = useMemo(() => new Date(), []);
 
   useEffect(() => {
@@ -58,14 +85,35 @@ export default function App() {
     };
   }, []);
 
+  // Global keyboard shortcuts: ⌘K Command Palette, ⌘J AI Analyst
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setChatOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handleSyncNow = async () => {
     setData((prev) => ({ ...prev, sync: { ...prev.sync, isSyncing: true } }));
     try {
       await triggerSync();
       const fresh = await fetchDashboard();
       setData(fresh);
+      pushToast({
+        title: 'Federal Register synced',
+        detail: `${fresh.feed.length} notices`,
+        tone: 'success',
+      });
     } catch {
       setData((prev) => ({ ...prev, sync: { ...prev.sync, isSyncing: false } }));
+      pushToast({ title: 'Sync unavailable right now' });
     }
   };
 
@@ -92,7 +140,7 @@ export default function App() {
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return data.projects.filter((p) => {
+    const list = data.projects.filter((p) => {
       if (selectedCategory !== 'all' && p.category !== selectedCategory) return false;
       if (selectedImpact !== 'all' && p.impactType !== selectedImpact) return false;
       if (selectedState && !p.states.includes(selectedState)) return false;
@@ -115,7 +163,43 @@ export default function App() {
       }
       return true;
     });
-  }, [data.projects, selectedCategory, selectedImpact, selectedState, searchQuery]);
+
+    if (!sortCol) return list;
+
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => {
+      switch (sortCol) {
+        case 'name':
+          return a.name.localeCompare(b.name) * dir;
+        case 'states':
+          return a.states.join(',').localeCompare(b.states.join(',')) * dir;
+        case 'sector':
+          return a.subSector.localeCompare(b.subSector) * dir;
+        case 'impact':
+          return IMPACT_META[a.impactType].shortLabel.localeCompare(
+            IMPACT_META[b.impactType].shortLabel
+          ) * dir;
+        case 'filing': {
+          const da = a.liveFilings[0]?.publicationDate ?? '';
+          const db = b.liveFilings[0]?.publicationDate ?? '';
+          if (da !== db) return da.localeCompare(db) * dir;
+          return a.leadAgency.localeCompare(b.leadAgency) * dir;
+        }
+      }
+    });
+  }, [data.projects, selectedCategory, selectedImpact, selectedState, searchQuery, sortCol, sortDir]);
+
+  const toggleSort = (col: SortColumn) => {
+    if (sortCol !== col) {
+      setSortCol(col);
+      setSortDir(col === 'filing' ? 'desc' : 'asc');
+    } else if (sortDir === 'asc') {
+      setSortDir('desc');
+    } else {
+      setSortCol(null);
+      setSortDir('asc');
+    }
+  };
 
   const hasFilters =
     selectedCategory !== 'all' ||
@@ -143,379 +227,605 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleAskAi = (question: string) => {
+    setSelectedProjectId(null);
+    setChatOpen(true);
+    if (question.trim()) {
+      setPendingAiQuestion(question.trim());
+    }
+  };
+
   const selectedStateProjects = useMemo(() => {
     if (!selectedState) return [];
     return data.projects.filter((p) => p.states.includes(selectedState));
   }, [data.projects, selectedState]);
 
+  const syncDotStatus = data.sync.isSyncing
+    ? 'syncing'
+    : data.sync.lastSyncedAt
+    ? 'live'
+    : 'fallback';
+
+  const renderSortIcon = (col: SortColumn) => {
+    if (sortCol !== col) {
+      return <ArrowUpDown className="w-3 h-3 opacity-35 group-hover/th:opacity-75 transition-opacity" />;
+    }
+    return sortDir === 'asc' ? (
+      <ChevronUp className="w-3.5 h-3.5 text-[#0F766E]" />
+    ) : (
+      <ChevronDown className="w-3.5 h-3.5 text-[#0F766E]" />
+    );
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#111315]">
-      {/* Slim Editorial Navigation Bar */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#EFECE6]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
-          {/* Brand */}
-          <span className="font-serif-editorial text-lg font-semibold tracking-tight text-[#111315]">
-            BAAJA Tracker
-          </span>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col bg-white text-[#111315]">
+        {/* Slim Editorial Navigation Bar */}
+        <header className="sticky top-0 z-30 bg-white/88 backdrop-blur-md border-b border-[#EFECE6]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
+            {/* Brand */}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('projects');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="flex items-center gap-2 font-serif-editorial text-lg font-semibold tracking-tight text-[#111315] cursor-pointer"
+            >
+              <span>BAAJA Tracker</span>
+              <span className="hidden lg:inline-block font-mono-tabular text-[10.5px] font-normal text-[#8A8E94] px-1.5 py-0.5 rounded bg-[#F6F5F1] border border-[#EAE8E2]">
+                P.L. 119-155
+              </span>
+            </button>
 
-          {/* Minimal Underline Tabs */}
-          <nav className="flex items-center gap-6 h-full" aria-label="Views">
-            {[
-              { id: 'projects' as const, label: 'Projects' },
-              { id: 'statutes' as const, label: 'Statutes' },
-              {
-                id: 'feed' as const,
-                label: 'Federal Feed',
-                count: data.feed.length > 0 ? data.feed.length : undefined,
-              },
-              { id: 'timeline' as const, label: 'Timeline' },
-            ].map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className={`relative h-full inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'text-[#111315]'
-                      : 'text-[#666A70] hover:text-[#111315]'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span className="font-mono-tabular text-[11px] text-[#8A8E94]">
-                      {tab.count}
-                    </span>
-                  )}
-                  {active && (
-                    <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#111315]" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+            {/* Gliding Underline Tabs */}
+            <nav className="flex items-center gap-5 sm:gap-6 h-full" aria-label="Views">
+              {[
+                { id: 'projects' as const, label: 'Projects' },
+                { id: 'statutes' as const, label: 'Statutes' },
+                {
+                  id: 'feed' as const,
+                  label: 'Federal Feed',
+                  count: data.feed.length > 0 ? data.feed.length : undefined,
+                },
+                { id: 'timeline' as const, label: 'Timeline' },
+              ].map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`relative h-full inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'text-[#111315]'
+                        : 'text-[#666A70] hover:text-[#111315]'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined && (
+                      <AnimatedNumber
+                        value={tab.count}
+                        className="text-[11px] text-[#8A8E94]"
+                      />
+                    )}
+                    {active && (
+                      <motion.span
+                        layoutId="header-tab-underline"
+                        transition={MOTION.morph}
+                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#111315] rounded-full"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
 
-          {/* Live Sync Indicator & Sources */}
-          <button
-            onClick={() => setSourcesOpen(true)}
-            className="inline-flex items-center gap-2 text-xs text-[#666A70] hover:text-[#111315] transition-colors cursor-pointer"
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                data.sync.lastSyncedAt ? 'bg-[#0F766E]' : 'bg-[#D97706]'
-              }`}
-            />
-            <span className="hidden md:inline">
-              {formatRelativeSync(data.sync.lastSyncedAt)}
-            </span>
-            <span className="md:hidden">Sources</span>
-          </button>
-        </div>
-      </header>
+            {/* Right Controls: ⌘K Trigger & Live Sync Status */}
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F8F8F6] border border-[#EAE8E2] hover:border-[#D4D1C9] hover:bg-white text-xs text-[#666A70] hover:text-[#111315] transition-colors cursor-pointer"
+                aria-label="Open command palette"
+              >
+                <Search className="w-3.5 h-3.5 text-[#8A8E94]" />
+                <span className="hidden md:inline text-[11.5px]">Search or ask…</span>
+                <Kbd>⌘K</Kbd>
+              </button>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 pt-7 pb-16 space-y-7">
-        {/* Minimal Editorial Hero + Borderless Metrics */}
-        {activeTab === 'projects' && (
-          <section className="space-y-4">
-            <h1 className="font-serif-editorial text-3xl sm:text-[34px] font-medium tracking-tight text-[#111315] leading-tight">
-              U.S. Projects Under BAAJA
-            </h1>
-
-            {/* 4 Borderless Inline Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-3.5 border-t border-[#EFECE6]">
-              <div>
-                <div className="font-mono-tabular text-2xl font-semibold text-[#111315]">
-                  {data.projects.length}
-                </div>
-                <div className="text-xs text-[#666A70] mt-0.5">
-                  Projects · {stateCount} states
-                </div>
-              </div>
-              <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
-                <div className="font-mono-tabular text-2xl font-semibold text-[#111315]">
-                  {data.queue.totalGW.toLocaleString()} GW
-                </div>
-                <div className="text-xs text-[#666A70] mt-0.5">
-                  U.S. grid queue
-                </div>
-              </div>
-              <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
-                <div className="font-mono-tabular text-2xl font-semibold text-[#0F766E]">
-                  150 days
-                </div>
-                <div className="text-xs text-[#666A70] mt-0.5">
-                  Litigation cap
-                </div>
-              </div>
-              <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
-                <div className="font-mono-tabular text-2xl font-semibold text-[#111315]">
-                  Jan 15, 2027
-                </div>
-                <div className="text-xs text-[#666A70] mt-0.5">
-                  Next FERC deadline ({daysToNextDeadline}d)
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={() => setSourcesOpen(true)}
+                className="inline-flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs text-[#666A70] hover:text-[#111315] hover:bg-[#F8F8F6] transition-colors cursor-pointer"
+              >
+                <StatusDot status={syncDotStatus} />
+                <span className="hidden lg:inline">
+                  {data.sync.isSyncing
+                    ? 'Syncing…'
+                    : formatRelativeSync(data.sync.lastSyncedAt)}
+                </span>
+                <span className="lg:hidden">Sources</span>
+              </button>
             </div>
-          </section>
-        )}
+          </div>
+        </header>
 
-        {/* PROJECTS TAB: Single-Row Controls → Full-Width Map → Clean Editorial Table */}
-        {activeTab === 'projects' && (
-          <div className="space-y-8">
-            {/* Minimal Single-Row Filter Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1">
-                <button
-                  onClick={() => setSelectedCategory('all')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    selectedCategory === 'all'
-                      ? 'bg-[#111315] text-white'
-                      : 'text-[#575B61] hover:bg-[#F4F3EF] hover:text-[#111315]'
-                  }`}
-                >
-                  All
-                </button>
-                {CATEGORIES.map((cat) => {
-                  const active = selectedCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      onClick={() => setSelectedCategory(active ? 'all' : cat.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[#111315] text-white'
-                          : 'text-[#575B61] hover:bg-[#F4F3EF] hover:text-[#111315]'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  );
-                })}
+        {/* Main Content */}
+        <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 pt-7 pb-20 space-y-7">
+          {/* Editorial Hero + Borderless Metrics */}
+          {activeTab === 'projects' && (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="space-y-1">
+                  <h1 className="font-serif-editorial text-3xl sm:text-[36px] font-medium tracking-tight text-[#111315] leading-[1.12]">
+                    U.S. Projects Under BAAJA
+                  </h1>
+                  <p className="text-xs sm:text-[13px] text-[#666A70]">
+                    Tracking permitting reform, grid siting, and live Federal Register
+                    filings under Public Law 119-155.
+                  </p>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <div className="relative flex-1 sm:w-56">
-                  <Search className="w-3.5 h-3.5 text-[#8A8E94] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search projects, states, §2107…"
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8F8F6] border border-[#EAE9E4] rounded-lg text-[#111315] placeholder:text-[#8A8E94] focus:outline-none focus:border-[#111315] focus:bg-white transition-colors"
+              {/* 4 Borderless Inline Metrics with Rolling Numerals */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-4 border-t border-[#EFECE6]">
+                <div>
+                  <div className="text-2xl font-semibold text-[#111315] tracking-tight">
+                    <AnimatedNumber value={data.projects.length} />
+                  </div>
+                  <div className="text-xs text-[#666A70] mt-0.5">
+                    Tracked projects · {stateCount} states
+                  </div>
+                </div>
+                <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
+                  <div className="text-2xl font-semibold text-[#111315] tracking-tight">
+                    <AnimatedNumber value={data.queue.totalGW} />{' '}
+                    <span className="font-mono-tabular text-base font-medium text-[#575B61]">
+                      GW
+                    </span>
+                  </div>
+                  <div className="text-xs text-[#666A70] mt-0.5">
+                    U.S. interconnection queue
+                  </div>
+                </div>
+                <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
+                  <div className="font-mono-tabular text-2xl font-semibold text-[#0F766E] tracking-tight">
+                    150 days
+                  </div>
+                  <div className="text-xs text-[#666A70] mt-0.5">
+                    Title V litigation cap
+                  </div>
+                </div>
+                <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
+                  <div className="font-mono-tabular text-2xl font-semibold text-[#111315] tracking-tight">
+                    Jan 15, 2027
+                  </div>
+                  <div className="text-xs text-[#666A70] mt-0.5">
+                    Next FERC deadline (
+                    <AnimatedNumber value={daysToNextDeadline} />
+                    d)
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* PROJECTS TAB */}
+          {activeTab === 'projects' && (
+            <div className="space-y-8">
+              {/* Gliding Category Filter Strip + Search */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#F8F8F6] border border-[#ECEAE4]">
+                  {[
+                    { id: 'all' as const, label: 'All' },
+                    ...CATEGORIES.map((c) => ({ id: c.id, label: c.label })),
+                  ].map((item) => {
+                    const active = selectedCategory === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedCategory(
+                            active && item.id !== 'all' ? 'all' : item.id
+                          )
+                        }
+                        className={`relative px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'text-white'
+                            : 'text-[#575B61] hover:text-[#111315]'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="category-filter-pill"
+                            transition={MOTION.morph}
+                            className="absolute inset-0 rounded-lg bg-[#111315] shadow-xs"
+                          />
+                        )}
+                        <span className="relative z-10">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-60">
+                    <Search className="w-3.5 h-3.5 text-[#8A8E94] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Filter projects, states, §2107…"
+                      className="w-full pl-8 pr-7 py-1.5 text-xs bg-[#F8F8F6] border border-[#E8E6DF] rounded-xl text-[#111315] placeholder:text-[#8A8E94] focus:border-[#111315] focus:bg-white transition-colors"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Clear filter text"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-[#8A8E94] hover:text-[#111315] cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  <AnimatePresence>
+                    {hasFilters && (
+                      <motion.button
+                        initial={{ opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.92 }}
+                        transition={MOTION.snappy}
+                        onClick={resetFilters}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-[#575B61] hover:text-[#111315] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset</span>
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+
+              {/* Full-Width Interactive U.S. Map */}
+              <USProjectMap
+                projects={filteredProjects}
+                selectedProjectId={selectedProjectId}
+                selectedState={selectedState}
+                selectedImpact={selectedImpact}
+                onSelectProject={handleOpenProject}
+                onSelectState={setSelectedState}
+                onSelectImpact={setSelectedImpact}
+              />
+
+              {/* Contextual State Summary Strip */}
+              <AnimatePresence>
+                {selectedState && (
+                  <StateSummaryPanel
+                    key={selectedState}
+                    stateCode={selectedState}
+                    stateName={STATE_CODE_TO_NAME[selectedState] ?? selectedState}
+                    projects={selectedStateProjects}
+                    stateRate={data.stateRates?.[selectedState] ?? null}
+                    onClearState={() => setSelectedState(null)}
+                    onSelectProject={handleOpenProject}
+                    onAskAiAboutState={(name) =>
+                      handleAskAi(
+                        `Summarize all tracked BAAJA projects in ${name}, how the law impacts them, and any recent Federal Register filings.`
+                      )
+                    }
+                    onExportCsv={() =>
+                      pushToast({
+                        title: `Exported ${selectedState} CSV`,
+                        detail: `${selectedStateProjects.length} projects`,
+                        tone: 'success',
+                      })
+                    }
+                    apiBase={API_BASE}
+                  />
+                )}
+              </AnimatePresence>
+
+              {/* Sortable Editorial Project Table */}
+              <section className="pt-2 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-baseline gap-2.5">
+                    <h2 className="font-serif-editorial text-xl font-medium text-[#111315]">
+                      Tracked Projects
+                    </h2>
+                    <span className="font-mono-tabular text-xs text-[#8A8E94]">
+                      <AnimatedNumber value={filteredProjects.length} /> of{' '}
+                      {data.projects.length}
+                    </span>
+                  </div>
+                  <ExportMenu
+                    apiBase={API_BASE}
+                    stateFilter={selectedState}
+                    categoryFilter={selectedCategory}
+                    impactFilter={selectedImpact}
+                    onExported={(kind) =>
+                      pushToast({
+                        title: `Downloaded ${kind}`,
+                        detail: `${filteredProjects.length} projects`,
+                        tone: 'success',
+                      })
+                    }
                   />
                 </div>
-                {hasFilters && (
-                  <button
-                    onClick={resetFilters}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-[#575B61] hover:text-[#111315] hover:bg-[#F4F3EF] transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Reset
-                  </button>
+
+                {filteredProjects.length === 0 ? (
+                  <div className="py-16 text-center border-t border-b border-[#EFECE6] space-y-2.5">
+                    <p className="font-serif-editorial text-lg text-[#111315]">
+                      No tracked projects match these filters.
+                    </p>
+                    <p className="text-xs text-[#666A70]">
+                      Try clearing your active sector, state, or search filters.
+                    </p>
+                    <button
+                      onClick={resetFilters}
+                      className="inline-flex items-center gap-1.5 mt-1 px-3 py-1.5 rounded-lg bg-[#111315] text-white text-xs font-medium hover:bg-[#23272B] transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Clear all filters
+                    </button>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border-t border-[#EFECE6]">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#EFECE6] text-[11px] font-medium text-[#8A8E94]">
+                          <th className="py-3 pr-4 font-medium">
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('name')}
+                              className="group/th inline-flex items-center gap-1 hover:text-[#111315] transition-colors cursor-pointer"
+                            >
+                              <span>Project</span>
+                              {renderSortIcon('name')}
+                            </button>
+                          </th>
+                          <th className="py-3 px-3 font-medium">
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('states')}
+                              className="group/th inline-flex items-center gap-1 hover:text-[#111315] transition-colors cursor-pointer"
+                            >
+                              <span>States</span>
+                              {renderSortIcon('states')}
+                            </button>
+                          </th>
+                          <th className="py-3 px-3 font-medium hidden md:table-cell">
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('sector')}
+                              className="group/th inline-flex items-center gap-1 hover:text-[#111315] transition-colors cursor-pointer"
+                            >
+                              <span>Sector</span>
+                              {renderSortIcon('sector')}
+                            </button>
+                          </th>
+                          <th className="py-3 px-3 font-medium">
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('impact')}
+                              className="group/th inline-flex items-center gap-1 hover:text-[#111315] transition-colors cursor-pointer"
+                            >
+                              <span>BAAJA Effect</span>
+                              {renderSortIcon('impact')}
+                            </button>
+                          </th>
+                          <th className="py-3 pl-3 font-medium text-right hidden sm:table-cell">
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('filing')}
+                              className="group/th inline-flex items-center gap-1 ml-auto hover:text-[#111315] transition-colors cursor-pointer"
+                            >
+                              <span>Latest Filing / Agency</span>
+                              {renderSortIcon('filing')}
+                            </button>
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1EFEA] text-xs">
+                        {filteredProjects.map((project) => {
+                          const impact = IMPACT_META[project.impactType];
+                          const latestFiling = project.liveFilings[0];
+
+                          return (
+                            <tr
+                              key={project.id}
+                              onClick={() => handleOpenProject(project)}
+                              className="group hover:bg-[#FAFAF8] transition-colors cursor-pointer"
+                            >
+                              <td className="py-4 pr-4 align-top">
+                                <div className="font-medium text-sm text-[#111315] group-hover:text-[#0F766E] transition-colors flex items-center gap-1">
+                                  <span>{project.name}</span>
+                                  <ArrowUpRight className="w-3.5 h-3.5 opacity-0 -translate-x-0.5 group-hover:opacity-100 group-hover:translate-x-0 transition-all shrink-0" />
+                                </div>
+                                <div className="text-xs text-[#666A70] mt-0.5">
+                                  {project.sponsor} · {project.scale}
+                                </div>
+                                {project.statutes.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1 mt-2">
+                                    {project.statutes.slice(0, 2).map((stId) => (
+                                      <StatuteHoverPill
+                                        key={stId}
+                                        statuteId={stId}
+                                        onSelectStatute={handleSelectStatuteProjects}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                              </td>
+
+                              <td className="py-4 px-3 align-top font-mono-tabular text-xs text-[#575B61] whitespace-nowrap">
+                                {project.states.join(', ')}
+                              </td>
+
+                              <td className="py-4 px-3 align-top text-[#666A70] whitespace-nowrap hidden md:table-cell">
+                                {project.subSector}
+                              </td>
+
+                              <td className="py-4 px-3 align-top max-w-sm">
+                                <div className="inline-flex items-center gap-1.5 font-medium text-[#111315]">
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: impact.color }}
+                                  />
+                                  {impact.shortLabel}
+                                </div>
+                                <p className="text-xs text-[#666A70] mt-0.5 leading-relaxed">
+                                  {project.impactSummary}
+                                </p>
+                              </td>
+
+                              <td className="py-4 pl-3 align-top text-right whitespace-nowrap hidden sm:table-cell">
+                                {latestFiling ? (
+                                  <div>
+                                    <div className="font-mono-tabular text-xs font-medium text-[#0F766E]">
+                                      {latestFiling.publicationDate}
+                                    </div>
+                                    <div className="font-mono-tabular text-[11px] text-[#8A8E94] mt-0.5">
+                                      FR {latestFiling.documentNumber}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div>
+                                    <div className="text-xs text-[#575B61]">
+                                      {project.leadAgency}
+                                    </div>
+                                    <div className="text-[11px] text-[#8A8E94] mt-0.5">
+                                      {project.registryProgram}
+                                    </div>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
-              </div>
+              </section>
             </div>
+          )}
 
-            {/* Full-Width Uncluttered U.S. Map */}
-            <USProjectMap
-              projects={filteredProjects}
-              selectedProjectId={selectedProjectId}
-              selectedState={selectedState}
-              selectedImpact={selectedImpact}
-              onSelectProject={handleOpenProject}
-              onSelectState={setSelectedState}
-              onSelectImpact={setSelectedImpact}
+          {/* BILL & STATUTES TAB */}
+          {activeTab === 'statutes' && (
+            <StatutesView
+              projects={data.projects}
+              onSelectStatuteProjects={handleSelectStatuteProjects}
+              onAskAiStatute={(citation, title) =>
+                handleAskAi(
+                  `Explain ${citation} (${title}) under BAAJA and which tracked projects it affects most.`
+                )
+              }
             />
+          )}
 
-            {/* Contextual State Summary Strip (shown when a state is clicked on the map) */}
-            {selectedState && (
-              <StateSummaryPanel
-                stateCode={selectedState}
-                stateName={STATE_CODE_TO_NAME[selectedState] ?? selectedState}
-                projects={selectedStateProjects}
-                stateRate={data.stateRates?.[selectedState] ?? null}
-                onClearState={() => setSelectedState(null)}
-                onSelectProject={handleOpenProject}
-                apiBase={API_BASE}
-              />
-            )}
+          {/* LIVE FEDERAL FEED TAB */}
+          {activeTab === 'feed' && (
+            <FederalFeedView
+              feed={data.feed}
+              projects={data.projects}
+              sync={data.sync}
+              onSyncNow={handleSyncNow}
+              onSelectProject={(proj) => setSelectedProjectId(proj.id)}
+            />
+          )}
 
-            {/* Clean Editorial Project Table */}
-            <section className="pt-2 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-baseline gap-2.5">
-                  <h2 className="font-serif-editorial text-xl font-medium text-[#111315]">
-                    Tracked Projects
-                  </h2>
-                  <span className="font-mono-tabular text-xs text-[#8A8E94]">
-                    {filteredProjects.length} of {data.projects.length}
-                  </span>
-                </div>
-                <ExportMenu
-                  apiBase={API_BASE}
-                  stateFilter={selectedState}
-                  categoryFilter={selectedCategory}
-                  impactFilter={selectedImpact}
-                />
-              </div>
+          {/* STATUTORY TIMELINE TAB */}
+          {activeTab === 'timeline' && (
+            <RolloutTimelineView milestones={data.milestones} today={today} />
+          )}
+        </main>
 
-              {filteredProjects.length === 0 ? (
-                <div className="py-14 text-center border-t border-b border-[#EFECE6] space-y-2">
-                  <p className="text-sm text-[#111315]">No projects match these filters.</p>
-                  <button
-                    onClick={resetFilters}
-                    className="text-xs font-medium text-[#0F766E] hover:underline cursor-pointer"
-                  >
-                    Clear all filters
-                  </button>
-                </div>
-              ) : (
-                <div className="overflow-x-auto border-t border-[#EFECE6]">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-[#EFECE6] text-[11px] font-medium uppercase tracking-wider text-[#8A8E94]">
-                        <th className="py-3 pr-4 font-medium">Project</th>
-                        <th className="py-3 px-3 font-medium">States</th>
-                        <th className="py-3 px-3 font-medium hidden md:table-cell">Sector</th>
-                        <th className="py-3 px-3 font-medium">BAAJA Effect</th>
-                        <th className="py-3 pl-3 font-medium text-right hidden sm:table-cell">
-                          Latest Filing / Agency
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F1EFEA] text-xs">
-                      {filteredProjects.map((project) => {
-                        const impact = IMPACT_META[project.impactType];
-                        const latestFiling = project.liveFilings[0];
-
-                        return (
-                          <tr
-                            key={project.id}
-                            onClick={() => handleOpenProject(project)}
-                            className="group hover:bg-[#FAFAF8] transition-colors cursor-pointer"
-                          >
-                            <td className="py-3.5 pr-4 align-top">
-                              <div className="font-medium text-sm text-[#111315] group-hover:text-[#0F766E] transition-colors flex items-center gap-1">
-                                <span>{project.name}</span>
-                                <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                              </div>
-                              <div className="text-xs text-[#666A70] mt-0.5">
-                                {project.sponsor} · {project.scale}
-                              </div>
-                            </td>
-
-                            <td className="py-3.5 px-3 align-top font-mono-tabular text-xs text-[#575B61] whitespace-nowrap">
-                              {project.states.join(', ')}
-                            </td>
-
-                            <td className="py-3.5 px-3 align-top text-[#666A70] whitespace-nowrap hidden md:table-cell">
-                              {project.subSector}
-                            </td>
-
-                            <td className="py-3.5 px-3 align-top max-w-sm">
-                              <div className="inline-flex items-center gap-1.5 font-medium text-[#111315]">
-                                <span
-                                  className="w-1.5 h-1.5 rounded-full shrink-0"
-                                  style={{ backgroundColor: impact.color }}
-                                />
-                                {impact.shortLabel}
-                              </div>
-                              <p className="text-xs text-[#666A70] mt-0.5 leading-relaxed">
-                                {project.impactSummary}
-                              </p>
-                            </td>
-
-                            <td className="py-3.5 pl-3 align-top text-right whitespace-nowrap hidden sm:table-cell">
-                              {latestFiling ? (
-                                <div>
-                                  <div className="font-mono-tabular text-xs font-medium text-[#0F766E]">
-                                    {latestFiling.publicationDate}
-                                  </div>
-                                  <div className="font-mono-tabular text-[11px] text-[#8A8E94] mt-0.5">
-                                    FR {latestFiling.documentNumber}
-                                  </div>
-                                </div>
-                              ) : (
-                                <div>
-                                  <div className="text-xs text-[#575B61]">
-                                    {project.leadAgency}
-                                  </div>
-                                  <div className="text-[11px] text-[#8A8E94] mt-0.5">
-                                    {project.registryProgram}
-                                  </div>
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+        {/* Quiet Editorial Footer */}
+        <footer className="border-t border-[#EFECE6]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#8A8E94]">
+            <span>Live filings via federalregister.gov · Press ⌘K to search or ask AI</span>
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => setPaletteOpen(true)}
+                className="text-[#575B61] hover:text-[#111315] transition-colors cursor-pointer"
+              >
+                Quick search
+              </button>
+              <button
+                onClick={() => setSourcesOpen(true)}
+                className="text-[#575B61] hover:text-[#111315] transition-colors cursor-pointer"
+              >
+                Sources
+              </button>
+            </div>
           </div>
-        )}
+        </footer>
 
-        {/* BILL & STATUTES TAB */}
-        {activeTab === 'statutes' && (
-          <StatutesView
-            projects={data.projects}
-            onSelectStatuteProjects={handleSelectStatuteProjects}
-          />
-        )}
+        {/* Global Command Palette (⌘K) */}
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          projects={data.projects}
+          onSelectProject={handleOpenProject}
+          onSelectState={(code) => {
+            setActiveTab('projects');
+            setSelectedState(code);
+          }}
+          onSelectStatute={handleSelectStatuteProjects}
+          onSwitchTab={(tab) => {
+            setActiveTab(tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onAskAi={handleAskAi}
+          onSyncNow={handleSyncNow}
+          onOpenSources={() => setSourcesOpen(true)}
+        />
 
-        {/* LIVE FEDERAL FEED TAB */}
-        {activeTab === 'feed' && (
-          <FederalFeedView
-            feed={data.feed}
-            projects={data.projects}
-            sync={data.sync}
-            onSyncNow={handleSyncNow}
-            onSelectProject={(proj) => setSelectedProjectId(proj.id)}
-          />
-        )}
+        {/* AI Data Analyst Drawer (⌘J) */}
+        <AiChatDrawer
+          open={chatOpen}
+          onOpenChange={setChatOpen}
+          pendingQuestion={pendingAiQuestion}
+          onConsumePendingQuestion={() => setPendingAiQuestion(null)}
+          projectCount={data.projects.length}
+          onSelectProjectId={setSelectedProjectId}
+          onNotify={(title, detail) =>
+            pushToast({ title, detail, tone: 'success' })
+          }
+        />
 
-        {/* STATUTORY TIMELINE TAB */}
-        {activeTab === 'timeline' && (
-          <RolloutTimelineView milestones={data.milestones} today={today} />
-        )}
-      </main>
+        {/* Project Slide-Over Drawer */}
+        <ProjectDetailDrawer
+          project={selectedProject}
+          onClose={() => setSelectedProjectId(null)}
+          onAskAi={(project) =>
+            handleAskAi(
+              `Give me a concise brief on ${project.name} (${project.states.join(', ')}), how BAAJA changes its permitting timeline, and any recent filings.`
+            )
+          }
+          onNotify={(title, detail) =>
+            pushToast({ title, detail, tone: 'success' })
+          }
+        />
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-[#EFECE6]">
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between gap-3 text-xs text-[#8A8E94]">
-          <span>Live filings via federalregister.gov</span>
-          <button
-            onClick={() => setSourcesOpen(true)}
-            className="text-[#575B61] hover:text-[#111315] transition-colors cursor-pointer"
-          >
-            Sources
-          </button>
-        </div>
-      </footer>
+        {/* Sources Dialog */}
+        <SourcesModal
+          isOpen={sourcesOpen}
+          projectCount={data.projects.length}
+          stateCount={stateCount}
+          sync={data.sync}
+          onClose={() => setSourcesOpen(false)}
+        />
 
-      {/* AI Data Analyst Chat */}
-      <AiChatDrawer onSelectProjectId={setSelectedProjectId} />
-
-      {/* Project Slide-Over Sheet */}
-      <ProjectDetailDrawer
-        project={selectedProject}
-        onClose={() => setSelectedProjectId(null)}
-      />
-
-      {/* Sources Modal */}
-      <SourcesModal
-        isOpen={sourcesOpen}
-        projectCount={data.projects.length}
-        stateCount={stateCount}
-        sync={data.sync}
-        onClose={() => setSourcesOpen(false)}
-      />
-    </div>
+        {/* Editorial Toast Stack */}
+        <ToastStack toasts={toasts} />
+      </div>
+    </MotionConfig>
   );
 }

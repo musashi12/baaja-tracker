@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { ArrowUpRight, Download, ExternalLink, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowUpRight, Download, ExternalLink, Sparkles, X } from 'lucide-react';
 import {
   IMPACT_META,
   type EnrichedProject,
@@ -7,6 +8,7 @@ import {
   type ImpactType,
   type StateElectricityMetric,
 } from '../../shared/baajaCatalog';
+import { MOTION } from '../lib/motion';
 
 interface StateSummaryPanelProps {
   stateCode: string;
@@ -15,6 +17,8 @@ interface StateSummaryPanelProps {
   stateRate?: StateElectricityMetric | null;
   onClearState: () => void;
   onSelectProject: (p: EnrichedProject) => void;
+  onAskAiAboutState?: (stateName: string) => void;
+  onExportCsv?: () => void;
   apiBase: string;
 }
 
@@ -32,6 +36,8 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
   stateRate,
   onClearState,
   onSelectProject,
+  onAskAiAboutState,
+  onExportCsv,
   apiBase,
 }) => {
   const impactBreakdown = useMemo(() => {
@@ -75,15 +81,19 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
   )}`;
 
   return (
-    <section
+    <motion.section
+      initial={{ opacity: 0, y: -8, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -6, scale: 0.99 }}
+      transition={MOTION.smooth}
       aria-label={`${stateName} state summary`}
-      className="rounded-xl bg-[#F8F8F6] border border-[#EAE9E4] px-5 py-4 space-y-3"
+      className="rounded-2xl bg-[#F8F8F6] border border-[#E6E4DD] px-5 py-4 space-y-3"
     >
       {/* Top Row: State Title, Impact Breakdown & Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
-          <div className="flex items-baseline gap-2.5">
-            <h2 className="font-serif-editorial text-lg font-medium text-[#111315]">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h2 className="font-serif-editorial text-xl font-medium text-[#111315]">
               {stateName}
             </h2>
             <span className="font-mono-tabular text-[11px] font-medium text-[#8A8E94]">
@@ -94,14 +104,23 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
               {projects.length}{' '}
               {projects.length === 1 ? 'project' : 'projects'}
             </span>
-            {stateRate && (stateRate.residentialCentsKwh !== null || stateRate.industrialCentsKwh !== null) && (
-              <span className="font-mono-tabular text-[11px] text-[#575B61] bg-white border border-[#E5E4DF] px-2 py-0.5 rounded-md">
-                EIA ({stateRate.period}):{' '}
-                {stateRate.residentialCentsKwh !== null ? `${stateRate.residentialCentsKwh.toFixed(1)}¢ res` : ''}
-                {stateRate.residentialCentsKwh !== null && stateRate.industrialCentsKwh !== null ? ' · ' : ''}
-                {stateRate.industrialCentsKwh !== null ? `${stateRate.industrialCentsKwh.toFixed(1)}¢ ind` : ''}
-              </span>
-            )}
+            {stateRate &&
+              (stateRate.residentialCentsKwh !== null ||
+                stateRate.industrialCentsKwh !== null) && (
+                <span className="font-mono-tabular text-[11px] text-[#575B61] bg-white border border-[#E5E4DF] px-2 py-0.5 rounded-md">
+                  EIA ({stateRate.period}):{' '}
+                  {stateRate.residentialCentsKwh !== null
+                    ? `${stateRate.residentialCentsKwh.toFixed(1)}¢ res`
+                    : ''}
+                  {stateRate.residentialCentsKwh !== null &&
+                  stateRate.industrialCentsKwh !== null
+                    ? ' · '
+                    : ''}
+                  {stateRate.industrialCentsKwh !== null
+                    ? `${stateRate.industrialCentsKwh.toFixed(1)}¢ ind`
+                    : ''}
+                </span>
+              )}
           </div>
 
           {impactBreakdown.length > 0 && (
@@ -125,14 +144,27 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onAskAiAboutState && (
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              transition={MOTION.snappy}
+              type="button"
+              onClick={() => onAskAiAboutState(stateName)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F766E]/[0.08] border border-[#0F766E]/20 text-xs font-medium text-[#0F766E] hover:bg-[#0F766E]/[0.14] transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Analyze {stateCode}</span>
+            </motion.button>
+          )}
           <a
             href={csvHref}
             download
+            onClick={() => onExportCsv?.()}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E4DF] bg-white text-xs font-medium text-[#111315] hover:border-[#111315]/25 hover:bg-[#FAFAF8] transition-colors"
           >
             <Download className="w-3.5 h-3.5 text-[#666A70]" />
-            Export CSV
+            <span>CSV</span>
           </a>
           <button
             type="button"
@@ -140,17 +172,17 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#666A70] hover:text-[#111315] hover:bg-[#EFECE6]/70 transition-colors cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
-            Clear filter
+            <span className="hidden sm:inline">Clear</span>
           </button>
         </div>
       </div>
 
       {/* Bottom Row: Most Recent Federal Register Filing */}
-      <div className="pt-3 border-t border-[#EAE9E4] flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 text-xs">
+      <div className="pt-3 border-t border-[#E8E6DF] flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 text-xs">
         {latestFilingEntry ? (
           <>
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 min-w-0">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-[#8A8E94] shrink-0">
+              <span className="text-[11px] font-medium text-[#8A8E94] shrink-0">
                 Latest filing
               </span>
               <span className="font-mono-tabular font-medium text-[#0F766E] shrink-0">
@@ -201,6 +233,6 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
           </div>
         )}
       </div>
-    </section>
+    </motion.section>
   );
 };
