@@ -70,17 +70,69 @@ export const SourcesModal: React.FC<SourcesModalProps> = ({
             , signed December 3, 2026.
           </p>
 
-          <div className="p-3.5 rounded-xl bg-[#F8F8F6] border border-[#ECEBE6] space-y-1">
-            <div className="font-medium text-[#111315]">Automated Cron Synchronization</div>
-            <div>
-              Backend pulls live notices every 6 hours from the official{' '}
-              <span className="font-mono-tabular">federalregister.gov/api/v1</span> API,
-              matching filings directly to tracked projects and FERC/NRC/BLM/BOEM/USFS dockets.
+          <div className="p-3.5 rounded-xl bg-[#F8F8F6] border border-[#ECEBE6] space-y-2">
+            <div className="font-medium text-[#111315]">Live Connected Sources</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E]" />
+                <span className="text-[#111315] font-medium">Federal Register</span>
+                <span className="font-mono-tabular text-[#666A70]">({sync.feedCount})</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    sync.sources?.eia.configured ? 'bg-[#0F766E]' : 'bg-[#D1D5DB]'
+                  }`}
+                />
+                <span className="text-[#111315] font-medium">EIA Electricity Rates</span>
+                <span className="font-mono-tabular text-[#666A70]">
+                  {sync.sources?.eia.configured
+                    ? `(${sync.sources.eia.stateCount} states)`
+                    : '(key optional)'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    sync.sources?.courtListener.configured ? 'bg-[#0F766E]' : 'bg-[#D1D5DB]'
+                  }`}
+                />
+                <span className="text-[#111315] font-medium">CourtListener Cases</span>
+                <span className="font-mono-tabular text-[#666A70]">
+                  {sync.sources?.courtListener.configured
+                    ? `(${sync.sources.courtListener.caseCount})`
+                    : '(key optional)'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    sync.sources?.congress.configured ? 'bg-[#0F766E]' : 'bg-[#D1D5DB]'
+                  }`}
+                />
+                <span className="text-[#111315] font-medium">Congress.gov API</span>
+                <span className="font-mono-tabular text-[#666A70]">
+                  {sync.sources?.congress.configured
+                    ? `(${sync.sources.congress.actionCount})`
+                    : '(key optional)'}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    sync.sources?.llm.configured ? 'bg-[#0F766E]' : 'bg-[#D97706]'
+                  }`}
+                />
+                <span className="text-[#111315] font-medium">AI Analyst</span>
+                <span className="font-mono-tabular text-[#666A70]">
+                  {sync.sources?.llm.configured ? `(${sync.sources.llm.provider})` : '(grounded)'}
+                </span>
+              </div>
             </div>
             {sync.lastSyncedAt && (
-              <div className="font-mono-tabular text-[11px] text-[#0F766E] pt-1">
+              <div className="font-mono-tabular text-[11px] text-[#0F766E] pt-1 border-t border-[#ECEBE6]">
                 Last synced: {new Date(sync.lastSyncedAt).toLocaleString()} ·{' '}
-                {sync.matchedProjectsCount} projects matched · {sync.feedCount} feed filings
+                {sync.matchedProjectsCount} projects matched
               </div>
             )}
           </div>

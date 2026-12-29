@@ -5,12 +5,14 @@ import {
   type EnrichedProject,
   type FederalFiling,
   type ImpactType,
+  type StateElectricityMetric,
 } from '../../shared/baajaCatalog';
 
 interface StateSummaryPanelProps {
   stateCode: string;
   stateName: string;
   projects: EnrichedProject[];
+  stateRate?: StateElectricityMetric | null;
   onClearState: () => void;
   onSelectProject: (p: EnrichedProject) => void;
   apiBase: string;
@@ -27,6 +29,7 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
   stateCode,
   stateName,
   projects,
+  stateRate,
   onClearState,
   onSelectProject,
   apiBase,
@@ -91,6 +94,14 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
               {projects.length}{' '}
               {projects.length === 1 ? 'project' : 'projects'}
             </span>
+            {stateRate && (stateRate.residentialCentsKwh !== null || stateRate.industrialCentsKwh !== null) && (
+              <span className="font-mono-tabular text-[11px] text-[#575B61] bg-white border border-[#E5E4DF] px-2 py-0.5 rounded-md">
+                EIA ({stateRate.period}):{' '}
+                {stateRate.residentialCentsKwh !== null ? `${stateRate.residentialCentsKwh.toFixed(1)}¢ res` : ''}
+                {stateRate.residentialCentsKwh !== null && stateRate.industrialCentsKwh !== null ? ' · ' : ''}
+                {stateRate.industrialCentsKwh !== null ? `${stateRate.industrialCentsKwh.toFixed(1)}¢ ind` : ''}
+              </span>
+            )}
           </div>
 
           {impactBreakdown.length > 0 && (

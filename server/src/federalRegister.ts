@@ -2,9 +2,16 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   PROJECTS_CATALOG,
+  type CongressActionItem,
+  type CourtCaseItem,
   type FederalFiling,
+  type SourceHealth,
+  type StateElectricityMetric,
   type SyncStatus,
 } from '../../shared/baajaCatalog.js';
+import { fetchEiaStateRates } from './sources/eia.js';
+import { fetchCourtListenerCases } from './sources/courtListener.js';
+import { fetchCongressActions } from './sources/congress.js';
 
 const CACHE_PATH = path.resolve(process.cwd(), 'server/data/sync-cache.json');
 const FR_BASE = 'https://www.federalregister.gov/api/v1/documents.json';
@@ -24,6 +31,12 @@ export interface SyncCacheFile {
   source: string;
   feed: FederalFiling[];
   projectFilings: Record<string, FederalFiling[]>;
+  stateRates?: Record<string, StateElectricityMetric>;
+  eiaLatestPeriod?: string | null;
+  courtCases?: CourtCaseItem[];
+  projectCases?: Record<string, CourtCaseItem[]>;
+  congressActions?: CongressActionItem[];
+  sources?: SourceHealth;
 }
 
 const FIELDS = [
@@ -219,11 +232,56 @@ export async function runFederalRegisterSync(): Promise<{
     .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate))
     .slice(0, 60);
 
+  // 3. Parallel live sync of optional official keyed sources (EIA, CourtListener, Congress.gov)
+  const [eiaRes, courtRes, congressRes] = await Promise.all([
+    fetchEiaStateRates(),
+    fetchCourtListenerCases(),
+    fetchCongressActions(),
+  ]);
+
+  const sources: SourceHealth = {
+    federalRegister: {
+      configured: true,
+      count: sortedFeed.length,
+      matchedProjects: Object.keys(projectFilings).length,
+    },
+    eia: {
+      configured: eiaRes.configured,
+      stateCount: Object.keys(eiaRes.states).length,
+      latestPeriod: eiaRes.latestPeriod,
+      error: eiaRes.error,
+    },
+    courtListener: {
+      configured: courtRes.configured,
+      caseCount: courtRes.cases.length,
+      error: courtRes.error,
+    },
+    congress: {
+      configured: congressRes.configured,
+      actionCount: congressRes.actions.length,
+      error: congressRes.error,
+    },
+    llm: {
+      configured: Boolean(process.env.OPENROUTER_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim()),
+      provider: process.env.OPENROUTER_API_KEY?.trim()
+        ? 'OpenRouter'
+        : process.env.OPENAI_API_KEY?.trim()
+        ? 'OpenAI'
+        : null,
+    },
+  };
+
   const cache: SyncCacheFile = {
     lastSyncedAt: new Date().toISOString(),
-    source: 'Federal Register Official API (federalregister.gov)',
+    source: 'Federal Register + EIA + CourtListener + Congress.gov',
     feed: sortedFeed,
     projectFilings,
+    stateRates: eiaRes.states,
+    eiaLatestPeriod: eiaRes.latestPeriod,
+    courtCases: courtRes.cases,
+    projectCases: courtRes.projectCases,
+    congressActions: congressRes.actions,
+    sources,
   };
 
   try {
@@ -243,6 +301,7 @@ export async function runFederalRegisterSync(): Promise<{
     matchedProjectsCount: Object.keys(projectFilings).length,
     isSyncing: false,
     lastError: null,
+    sources,
   };
 
   return { cache, status };

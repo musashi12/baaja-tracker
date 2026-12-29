@@ -337,6 +337,7 @@ export default function App() {
                 stateCode={selectedState}
                 stateName={STATE_CODE_TO_NAME[selectedState] ?? selectedState}
                 projects={selectedStateProjects}
+                stateRate={data.stateRates?.[selectedState] ?? null}
                 onClearState={() => setSelectedState(null)}
                 onSelectProject={handleOpenProject}
                 apiBase={API_BASE}

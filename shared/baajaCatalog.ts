@@ -60,8 +60,35 @@ export interface ProjectRecord {
   };
 }
 
+export interface StateElectricityMetric {
+  stateCode: string;
+  period: string;
+  residentialCentsKwh: number | null;
+  industrialCentsKwh: number | null;
+  allSectorCentsKwh: number | null;
+}
+
+export interface CourtCaseItem {
+  id: string;
+  caseName: string;
+  court: string;
+  dateFiled: string;
+  docketNumber: string;
+  absoluteUrl: string;
+  matchedProjectId?: string;
+  matchedProjectName?: string;
+}
+
+export interface CongressActionItem {
+  actionDate: string;
+  text: string;
+  chamber?: string;
+  sourceUrl: string;
+}
+
 export interface EnrichedProject extends ProjectRecord {
   liveFilings: FederalFiling[];
+  courtCases?: CourtCaseItem[];
 }
 
 export interface RolloutMilestone {
@@ -75,6 +102,14 @@ export interface RolloutMilestone {
   description: string;
 }
 
+export interface SourceHealth {
+  federalRegister: { configured: boolean; count: number; matchedProjects: number };
+  eia: { configured: boolean; stateCount: number; latestPeriod: string | null; error: string | null };
+  courtListener: { configured: boolean; caseCount: number; error: string | null };
+  congress: { configured: boolean; actionCount: number; error: string | null };
+  llm: { configured: boolean; provider: string | null };
+}
+
 export interface SyncStatus {
   lastSyncedAt: string | null;
   source: string;
@@ -82,6 +117,7 @@ export interface SyncStatus {
   matchedProjectsCount: number;
   isSyncing: boolean;
   lastError: string | null;
+  sources?: SourceHealth;
 }
 
 export interface DashboardPayload {
@@ -91,6 +127,9 @@ export interface DashboardPayload {
   projects: EnrichedProject[];
   feed: FederalFiling[];
   milestones: RolloutMilestone[];
+  stateRates?: Record<string, StateElectricityMetric>;
+  courtCases?: CourtCaseItem[];
+  congressActions?: CongressActionItem[];
 }
 
 export const LAW_METADATA = {

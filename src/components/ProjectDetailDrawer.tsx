@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, ExternalLink, FileText, ArrowRight } from 'lucide-react';
+import { X, ExternalLink, FileText, ArrowRight, Scale } from 'lucide-react';
 import {
   IMPACT_META,
   STATUTES,
@@ -171,6 +171,48 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
               </div>
             )}
           </div>
+
+          {/* Live Federal Court Cases (CourtListener) */}
+          {project.courtCases && project.courtCases.length > 0 && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8E94]">
+                  Federal Litigation (CourtListener)
+                </h3>
+                <span className="font-mono-tabular text-[11px] text-[#0F766E]">
+                  {project.courtCases.length} rulings
+                </span>
+              </div>
+              <div className="divide-y divide-[#EFECE6] border border-[#ECEBE6] rounded-xl overflow-hidden">
+                {project.courtCases.map((c) => (
+                  <a
+                    key={c.id}
+                    href={c.absoluteUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block p-3.5 bg-white hover:bg-[#F8F8F6] transition-colors group"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#666A70]">
+                      <span className="font-mono-tabular font-medium text-[#111315]">
+                        {c.dateFiled || 'Filed'}
+                      </span>
+                      <span className="font-mono-tabular truncate">{c.docketNumber}</span>
+                    </div>
+                    <p className="text-xs font-medium text-[#111315] group-hover:text-[#0F766E] mt-1 leading-snug">
+                      {c.caseName}
+                    </p>
+                    <div className="flex items-center justify-between gap-2 mt-1.5 text-[11px] text-[#8A8E94]">
+                      <span className="inline-flex items-center gap-1 truncate">
+                        <Scale className="w-3 h-3 shrink-0" />
+                        {c.court}
+                      </span>
+                      <ExternalLink className="w-3 h-3 shrink-0 opacity-60 group-hover:opacity-100" />
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Applicable Provisions */}
           <div className="space-y-2.5">

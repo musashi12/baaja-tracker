@@ -42,6 +42,14 @@ let lastError: string | null = null;
 let lastManualSyncMs = 0;
 
 function getSyncStatus(): SyncStatus {
+  const liveLlm = {
+    configured: Boolean(process.env.OPENROUTER_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim()),
+    provider: process.env.OPENROUTER_API_KEY?.trim()
+      ? 'OpenRouter'
+      : process.env.OPENAI_API_KEY?.trim()
+      ? 'OpenAI'
+      : null,
+  };
   return {
     lastSyncedAt: cache.lastSyncedAt,
     source: cache.source,
@@ -49,6 +57,32 @@ function getSyncStatus(): SyncStatus {
     matchedProjectsCount: Object.keys(cache.projectFilings).length,
     isSyncing,
     lastError,
+    sources: cache.sources
+      ? { ...cache.sources, llm: liveLlm }
+      : {
+          federalRegister: {
+            configured: true,
+            count: cache.feed.length,
+            matchedProjects: Object.keys(cache.projectFilings).length,
+          },
+          eia: {
+            configured: Boolean(process.env.EIA_API_KEY?.trim()),
+            stateCount: Object.keys(cache.stateRates ?? {}).length,
+            latestPeriod: cache.eiaLatestPeriod ?? null,
+            error: null,
+          },
+          courtListener: {
+            configured: Boolean(process.env.COURTLISTENER_API_KEY?.trim()),
+            caseCount: (cache.courtCases ?? []).length,
+            error: null,
+          },
+          congress: {
+            configured: Boolean(process.env.CONGRESS_API_KEY?.trim()),
+            actionCount: (cache.congressActions ?? []).length,
+            error: null,
+          },
+          llm: liveLlm,
+        },
   };
 }
 
@@ -56,6 +90,7 @@ function getEnrichedProjects(): EnrichedProject[] {
   return PROJECTS_CATALOG.map((p) => ({
     ...p,
     liveFilings: cache.projectFilings[p.id] ?? [],
+    courtCases: cache.projectCases?.[p.id] ?? [],
   }));
 }
 
@@ -97,6 +132,9 @@ app.get('/api/dashboard', (_req, res) => {
     projects: getEnrichedProjects(),
     feed: cache.feed,
     milestones: ROLLOUT_MILESTONES,
+    stateRates: cache.stateRates ?? {},
+    courtCases: cache.courtCases ?? [],
+    congressActions: cache.congressActions ?? [],
   };
   res.json(payload);
 });
@@ -163,7 +201,12 @@ app.post('/api/chat', async (req, res) => {
       messages,
       getEnrichedProjects(),
       cache.feed,
-      getSyncStatus()
+      getSyncStatus(),
+      {
+        stateRates: cache.stateRates,
+        courtCases: cache.courtCases,
+        congressActions: cache.congressActions,
+      }
     );
     res.json(response);
   } catch (err) {
@@ -201,11 +244,17 @@ async function bootstrap() {
     console.log(`[api] BAAJA Tracker API listening on http://0.0.0.0:${PORT}`);
   });
 
-  // Trigger initial live sync on startup if cache is missing or older than 1 hour
+  // Trigger initial live sync on startup if cache is missing, older than 1 hour,
+  // or if a keyed source (EIA/CourtListener/Congress) is configured but not yet populated in cache
   const cacheAgeMs = cache.lastSyncedAt
     ? Date.now() - new Date(cache.lastSyncedAt).getTime()
     : Infinity;
-  if (cacheAgeMs > 60 * 60 * 1000) {
+  const needsKeyedSync =
+    (Boolean(process.env.EIA_API_KEY?.trim()) && Object.keys(cache.stateRates ?? {}).length === 0) ||
+    (Boolean(process.env.COURTLISTENER_API_KEY?.trim()) && (cache.courtCases ?? []).length === 0) ||
+    (Boolean(process.env.CONGRESS_API_KEY?.trim()) && (cache.congressActions ?? []).length === 0);
+
+  if (cacheAgeMs > 60 * 60 * 1000 || needsKeyedSync) {
     void performSync('startup');
   }
 
