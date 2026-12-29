@@ -1,10 +1,10 @@
 services:
-  # 1. Node.js / Express Backend API (with live Federal Register sync & in-process fallback schedule)
+  # 1. Node.js / Express Backend API (serves /api/* and syncs live Federal Register filings)
   - type: web
     name: baaja-tracker-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build:server
+    buildCommand: npm ci --include=dev && npm run build:server
     startCommand: npm run start:server
     healthCheckPath: /api/health
     envVars:
@@ -13,39 +13,37 @@ services:
       - key: SYNC_SECRET
         generateValue: true
       - key: FRONTEND_ORIGIN
-        value: "*"
+        value: "https://baaja-tracker-web.onrender.com"
 
-  # 2. React / Vite Frontend Static Site wired automatically to the Backend API
+  # 2. React / Vite Frontend Static Site (proxies /api/* directly to baaja-tracker-api — zero CORS)
   - type: web
     name: baaja-tracker-web
     runtime: static
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: dist
-    envVars:
-      - key: VITE_API_URL
-        fromService:
-          type: web
-          name: baaja-tracker-api
-          property: url
     routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://baaja-tracker-api.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
 
   # 3. Render Scheduled Cron Job — triggers live Federal Register sync every 6 hours
+  #    (Note: Render Cron Jobs require a paid plan; for $0 hosting you can skip this service
+  #     and enable the included .github/workflows/sync.yml GitHub Actions cron instead.)
   - type: cron
     name: baaja-tracker-cron
     runtime: node
     plan: starter
     schedule: "0 */6 * * *"
-    buildCommand: npm ci && npm run build:server
+    buildCommand: npm ci --include=dev && npm run build:server
     startCommand: npm run sync:prod
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: API_URL
-        fromService:
-          type: web
-          name: baaja-tracker-api
-          property: url
+        value: "https://baaja-tracker-api.onrender.com"
       - key: SYNC_SECRET
         fromService:
           type: web

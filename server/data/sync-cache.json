@@ -1,5 +1,5 @@
 {
-  "lastSyncedAt": "2026-12-29T17:00:28.935Z",
+  "lastSyncedAt": "2026-12-29T17:10:13.209Z",
   "source": "Federal Register Official API (federalregister.gov)",
   "feed": [
     {
@@ -12,6 +12,17 @@
       "abstract": "Pursuant to the Marine Mammal Protection Act (MMPA), NMFS has received a request from Venture Global CP2 LNG, LLC (CP2 LNG) for authorization to take marine mammals incidental to in-water pile driving associated with the CP2 liquefied natural gas (LNG) Expansion Project on Monkey Island in Cameron Parish, Louisiana (LA). NMFS is requesting comments on its proposal to issue the requested incidental harassment authorization (IHA) and a possible one-time, 1-year renewal (see the Request for Public Comments section of this notice for more details). NMFS will consider public comments before deciding whether to issue the requested IHA.",
       "matchedProjectId": "cp2-lng",
       "matchedProjectName": "CP2 LNG & Expansion"
+    },
+    {
+      "documentNumber": "2026-25385",
+      "title": "NextEra Energy Duane Arnold, LLC; Duane Arnold Energy Center; Environmental Assessment and Finding of No Significant Impact",
+      "type": "Notice",
+      "publicationDate": "2026-12-14",
+      "agency": "Nuclear Regulatory Commission",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25385/nextera-energy-duane-arnold-llc-duane-arnold-energy-center-environmental-assessment-and-finding-of",
+      "abstract": "The U.S. Nuclear Regulatory Commission (NRC) is issuing an environmental assessment (EA) and finding of no significant impact (FONSI) evaluating the reasonably foreseeable environmental effects from proposed Federal actions related to reauthorizing power operations at Duane Arnold Energy Center (DAEC). Specifically, the NRC is considering issuance of an exemption and three license amendments, which were requested by NextEra Energy Duane Arnold, LLC (NEDA) to support the potential reauthorization of power operations at DAEC. The U.S. Department of Energy Office of Energy Dominance Financing is a cooperating agency.",
+      "matchedProjectId": "duane-arnold-restart",
+      "matchedProjectName": "Duane Arnold Energy Center Restart"
     },
     {
       "documentNumber": "2026-24954",
@@ -109,6 +120,28 @@
       "abstract": "The U.S. Nuclear Regulatory Commission (NRC) is amending its regulations to renew the AP1000 design certification and incorporate Revision 20 of the AP1000 design control document. The purpose of this rulemaking action is to update the AP1000 design to be consistent with changes made to the design during the licensing, construction, and operation of Vogtle Electric Generating Plant, Units 3 and 4. This rulemaking incorporates AP1000 design control document Revision 20, which includes updates made to the AP1000 design to represent a current, construction-validated design. The NRC is also issuing an environmental assessment supporting this rule."
     },
     {
+      "documentNumber": "2026-20954",
+      "title": "Biweekly Notice; Applications and Amendments to Facility Operating Licenses and Combined Licenses Involving No Significant Hazards Considerations",
+      "type": "Notice",
+      "publicationDate": "2026-10-14",
+      "agency": "Nuclear Regulatory Commission",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/10/14/2026-20954/biweekly-notice-applications-and-amendments-to-facility-operating-licenses-and-combined-licenses",
+      "abstract": "Pursuant to section 189a.(2) of the Atomic Energy Act of 1954, as amended (the Act), the U.S. Nuclear Regulatory Commission (NRC) is publishing this regular biweekly notice. The Act requires the Commission to publish notice of any amendments issued, or proposed to be issued, and grants the Commission the authority to issue and make immediately effective any amendment to an operating license or combined license, as applicable, upon a determination by the Commission that such amendment involves no significant hazards consideration (NSHC), notwithstanding the pendency before the Commission of a request for a hearing from any person.",
+      "matchedProjectId": "duane-arnold-restart",
+      "matchedProjectName": "Duane Arnold Energy Center Restart"
+    },
+    {
+      "documentNumber": "2026-20345",
+      "title": "Tennessee Valley Authority; Clinch River Nuclear Unit 1; Construction Permit and Record of Decision",
+      "type": "Notice",
+      "publicationDate": "2026-10-05",
+      "agency": "Nuclear Regulatory Commission",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/10/05/2026-20345/tennessee-valley-authority-clinch-river-nuclear-unit-1-construction-permit-and-record-of-decision",
+      "abstract": "The U.S. Nuclear Regulatory Commission (NRC or the Commission) is providing notice of the issuance of Construction Permit (CP) No. CPAR-2 to Tennessee Valley Authority (TVA) for the Clinch River Nuclear Unit 1 reactor facility and the associated record of decision (ROD).",
+      "matchedProjectId": "tva-clinch-river-smr",
+      "matchedProjectName": "TVA Clinch River SMR (Unit 1)"
+    },
+    {
       "documentNumber": "2026-20274",
       "title": "Sunshine Act Meetings",
       "type": "Notice",
@@ -131,15 +164,15 @@
       "matchedProjectName": "Crane Clean Energy Center (TMI-1)"
     },
     {
-      "documentNumber": "2026-19671",
-      "title": "Clarifying the Scope of “Applicable Requirements” Under State Operating Permit Programs and the Federal Operating Permit Program",
-      "type": "Rule",
-      "publicationDate": "2026-09-25",
+      "documentNumber": "2026-18198",
+      "title": "Environmental Impact Statements; Notice of Availability",
+      "type": "Notice",
+      "publicationDate": "2026-09-08",
       "agency": "Environmental Protection Agency",
-      "htmlUrl": "https://www.federalregister.gov/documents/2026/09/25/2026-19671/clarifying-the-scope-of-applicable-requirements-under-state-operating-permit-programs-and-the",
-      "abstract": "The U.S. Environmental Protection Agency (EPA) is updating the title V operating permit program regulations to codify the Agency's existing interpretations and policies concerning when and whether \"applicable requirements\" established in other Clean Air Act (CAA) programs may be reviewed, modified, and/or implemented through the title V operating permit program. Specifically, this final rule clarifies the limited situations in which requirements under the New Source Review (NSR) preconstruction permitting program would be reviewed using the EPA's title V oversight authorities. Additionally, this final rule clarifies that requirements related to an owner or operator's general duty to prevent accidental releases of hazardous substances are not \"applicable requirements\" for title V purposes and are, therefore, not implemented through title V.",
-      "matchedProjectId": "south32-hermosa",
-      "matchedProjectName": "South32 Hermosa Critical Minerals"
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/09/08/2026-18198/environmental-impact-statements-notice-of-availability",
+      "abstract": null,
+      "matchedProjectId": "north-plains-connector",
+      "matchedProjectName": "North Plains Connector"
     },
     {
       "documentNumber": "2026-18232",
@@ -175,6 +208,17 @@
       "matchedProjectName": "Rio Grande LNG (Trains 1–6)"
     },
     {
+      "documentNumber": "2026-17606",
+      "title": "Environmental Impact Statements; Notice of Availability",
+      "type": "Notice",
+      "publicationDate": "2026-08-28",
+      "agency": "Environmental Protection Agency",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/08/28/2026-17606/environmental-impact-statements-notice-of-availability",
+      "abstract": null,
+      "matchedProjectId": "north-plains-connector",
+      "matchedProjectName": "North Plains Connector"
+    },
+    {
       "documentNumber": "2026-16922",
       "title": "Rio Grande LNG, LLC, Rio Grande LNG Train 4, LLC, Rio Grande LNG Train 5, LLC; Notice of Schedule for the Preparation of an Environmental Assessment for the Rio Grande LNG Capacity Amendment",
       "type": "Notice",
@@ -195,6 +239,17 @@
       "abstract": null,
       "matchedProjectId": "cp2-lng",
       "matchedProjectName": "CP2 LNG & Expansion"
+    },
+    {
+      "documentNumber": "2026-16632",
+      "title": "Combined Notice of Filings #1",
+      "type": "Notice",
+      "publicationDate": "2026-08-14",
+      "agency": "Energy Department",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/08/14/2026-16632/combined-notice-of-filings-1",
+      "abstract": null,
+      "matchedProjectId": "north-plains-connector",
+      "matchedProjectName": "North Plains Connector"
     },
     {
       "documentNumber": "2026-16166",
@@ -269,7 +324,20 @@
       "publicationDate": "2026-07-16",
       "agency": "Nuclear Regulatory Commission",
       "htmlUrl": "https://www.federalregister.gov/documents/2026/07/16/2026-14341/modernizing-reactor-licensing-safety-oversight-and-siting-practices",
-      "abstract": "Consistent with Executive Order 14300, \"Ordering the Reform of the Nuclear Regulatory Commission,\" the U.S. Nuclear Regulatory Commission (NRC) is conducting a review and wholesale revision of its regulations. This proposed rule aims to modernize reactor licensing, safety oversight, and siting practices addressing sections 5(f), 5(h), and 5(i) of Executive Order 14300, and additional items that contribute to adding additional generation to the electrical grid. Additionally, as part of the NRC's overarching review of all of its regulations, the agency identified a number of further changes to the NRC's regulations that will improve the efficiency and efficacy of its licensing process that are also included in this rulemaking."
+      "abstract": "Consistent with Executive Order 14300, \"Ordering the Reform of the Nuclear Regulatory Commission,\" the U.S. Nuclear Regulatory Commission (NRC) is conducting a review and wholesale revision of its regulations. This proposed rule aims to modernize reactor licensing, safety oversight, and siting practices addressing sections 5(f), 5(h), and 5(i) of Executive Order 14300, and additional items that contribute to adding additional generation to the electrical grid. Additionally, as part of the NRC's overarching review of all of its regulations, the agency identified a number of further changes to the NRC's regulations that will improve the efficiency and efficacy of its licensing process that are also included in this rulemaking.",
+      "matchedProjectId": "tva-clinch-river-smr",
+      "matchedProjectName": "TVA Clinch River SMR (Unit 1)"
+    },
+    {
+      "documentNumber": "2026-13662",
+      "title": "Tennessee Valley Authority; Clinch River Nuclear Site, Unit 1; Notice of Hearing",
+      "type": "Notice",
+      "publicationDate": "2026-07-07",
+      "agency": "Nuclear Regulatory Commission",
+      "htmlUrl": "https://www.federalregister.gov/documents/2026/07/07/2026-13662/tennessee-valley-authority-clinch-river-nuclear-site-unit-1-notice-of-hearing",
+      "abstract": "The U.S. Nuclear Regulatory Commission (NRC) is providing public notice of an uncontested hearing on a construction permit application from Tennessee Valley Authority for construction of Clinch River Nuclear Unit 1 at the Clinch River Nuclear Site in Roane County, Tennessee.",
+      "matchedProjectId": "tva-clinch-river-smr",
+      "matchedProjectName": "TVA Clinch River SMR (Unit 1)"
     },
     {
       "documentNumber": "2026-13422",
@@ -500,17 +568,6 @@
       "matchedProjectName": "TerraPower Natrium (Kemmerer 1)"
     },
     {
-      "documentNumber": "2025-19262",
-      "title": "Clean Air Act Operating Permit Program; Order on Petition for Objection to State Operating Permit for the South32 Hermosa Project",
-      "type": "Notice",
-      "publicationDate": "2025-10-02",
-      "agency": "Environmental Protection Agency",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/10/02/2025-19262/clean-air-act-operating-permit-program-order-on-petition-for-objection-to-state-operating-permit-for",
-      "abstract": "The Environmental Protection Agency (EPA) Administrator signed an order dated May 30, 2025, granting in part and denying in part a petition dated September 13, 2024, from the Center for Biological Diversity, Patagonia Area Resource Alliance, Sierra Club, Arizona Mining Reform Coalition, Calabasas Alliance/La Alianza Calabasas, and Friends of the Santa Cruz River. The Petition requested that the EPA object to a Clean Air Act (CAA) title V operating permit issued by the Arizona Department of Environmental Quality (ADEQ) to South32 Hermosa Project (\"Hermosa\") for its zinc, lead, manganese, and silver mine in Santa Cruz County, Arizona.",
-      "matchedProjectId": "south32-hermosa",
-      "matchedProjectName": "South32 Hermosa Critical Minerals"
-    },
-    {
       "documentNumber": "2025-18270",
       "title": "Combined Notice of Filings #1",
       "type": "Notice",
@@ -531,17 +588,6 @@
       "abstract": null,
       "matchedProjectId": "transwest-express",
       "matchedProjectName": "TransWest Express"
-    },
-    {
-      "documentNumber": "2025-15453",
-      "title": "Notice Pursuant to the National Cooperative Research and Production Act of 1993-Defense Industrial Based Consortium",
-      "type": "Notice",
-      "publicationDate": "2025-08-14",
-      "agency": "Justice Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/08/14/2025-15453/notice-pursuant-to-the-national-cooperative-research-and-production-act-of-1993-defense-industrial",
-      "abstract": null,
-      "matchedProjectId": "south32-hermosa",
-      "matchedProjectName": "South32 Hermosa Critical Minerals"
     },
     {
       "documentNumber": "2025-14067",
@@ -577,17 +623,6 @@
       "matchedProjectName": "Hell's Kitchen Geothermal & Lithium"
     },
     {
-      "documentNumber": "2025-11810",
-      "title": "South Atlantic Fishery Management Council (Council); Public Meetings",
-      "type": "Notice",
-      "publicationDate": "2025-06-26",
-      "agency": "Commerce Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/06/26/2025-11810/south-atlantic-fishery-management-council-council-public-meetings",
-      "abstract": "The Council will hold a meeting of the Habitat and Ecosystem Advisory Panel Tuesday, July 15, 2025 through Thursday, July 17, 2025.",
-      "matchedProjectId": "coastal-virginia-offshore",
-      "matchedProjectName": "Coastal Virginia Offshore Wind"
-    },
-    {
       "documentNumber": "2025-09605",
       "title": "FFP Project 101, LLC; Notice of Meeting",
       "type": "Notice",
@@ -608,39 +643,6 @@
       "abstract": "In compliance with the National Environmental Policy Act of 1969, as amended (NEPA), and the Federal Land Policy and Management Act of 1976, as amended (FLPMA), the Bureau of Land Management (BLM) and the United States Department of Agriculture-Forest Service (Forest Service) have prepared a proposed resource management plan (RMP) amendment and final environmental impact statement (EIS) for the Greenlink North Transmission Project.",
       "matchedProjectId": "greenlink-north",
       "matchedProjectName": "Greenlink North"
-    },
-    {
-      "documentNumber": "2025-07289",
-      "title": "FFP Project 101, LLC; Notice of Meeting",
-      "type": "Notice",
-      "publicationDate": "2025-04-28",
-      "agency": "Energy Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/04/28/2025-07289/ffp-project-101-llc-notice-of-meeting",
-      "abstract": null,
-      "matchedProjectId": "goldendale-pumped-storage",
-      "matchedProjectName": "Goldendale Pumped Hydro Storage"
-    },
-    {
-      "documentNumber": "2025-06681",
-      "title": "Safety Zone; Cable Laying Corridor, Atlantic Ocean, Virginia Beach, Virginia",
-      "type": "Rule",
-      "publicationDate": "2025-04-21",
-      "agency": "Homeland Security Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/04/21/2025-06681/safety-zone-cable-laying-corridor-atlantic-ocean-virginia-beach-virginia",
-      "abstract": "The Coast Guard is establishing a temporary, moving safety zone to surround nearshore operations conducted by a cable laying barge. This action is necessary to provide for the safety of life on these navigable waters near Virginia Beach, Virginia. Cable lay and burial operations will create navigational hazards moving along a corridor from shore extending seaward 12 NM. This rulemaking will prohibit persons and vessels from entering the safety zone unless authorized by the Captain of the Port, Sector Virginia or a designated representative.",
-      "matchedProjectId": "coastal-virginia-offshore",
-      "matchedProjectName": "Coastal Virginia Offshore Wind"
-    },
-    {
-      "documentNumber": "2025-06188",
-      "title": "Safety Zone; Empire Wind 1 Wind Farm Project Area, Outer Continental Shelf, Lease OCS-A 0512, Offshore New York and New Jersey, Atlantic Ocean",
-      "type": "Rule",
-      "publicationDate": "2025-04-11",
-      "agency": "Homeland Security Department",
-      "htmlUrl": "https://www.federalregister.gov/documents/2025/04/11/2025-06188/safety-zone-empire-wind-1-wind-farm-project-area-outer-continental-shelf-lease-ocs-a-0512-offshore",
-      "abstract": "The Coast Guard is establishing 55 temporary safety zones around the construction of individual wind energy facilities during the development of the Empire Wind 1 Wind Farm project area. The area lies within Federal waters on the Outer Continental Shelf, specifically in the Bureau of Ocean Energy Management Renewable Energy Lease Area OCS-A 0512, approximately 12 nautical miles south of Long Island, NY. This action protects life, property, and the environment during construction of each facility. When being enforced, only attending vessels and vessels with authorization are permitted to enter or remain in the temporary safety zones.",
-      "matchedProjectId": "empire-wind-1",
-      "matchedProjectName": "Empire Wind 1"
     }
   ],
   "projectFilings": {
@@ -867,6 +869,41 @@
         "matchedProjectName": "SunZia Transmission Line"
       }
     ],
+    "north-plains-connector": [
+      {
+        "documentNumber": "2026-18198",
+        "title": "Environmental Impact Statements; Notice of Availability",
+        "type": "Notice",
+        "publicationDate": "2026-09-08",
+        "agency": "Environmental Protection Agency",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/09/08/2026-18198/environmental-impact-statements-notice-of-availability",
+        "abstract": null,
+        "matchedProjectId": "north-plains-connector",
+        "matchedProjectName": "North Plains Connector"
+      },
+      {
+        "documentNumber": "2026-17606",
+        "title": "Environmental Impact Statements; Notice of Availability",
+        "type": "Notice",
+        "publicationDate": "2026-08-28",
+        "agency": "Environmental Protection Agency",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/08/28/2026-17606/environmental-impact-statements-notice-of-availability",
+        "abstract": null,
+        "matchedProjectId": "north-plains-connector",
+        "matchedProjectName": "North Plains Connector"
+      },
+      {
+        "documentNumber": "2026-16632",
+        "title": "Combined Notice of Filings #1",
+        "type": "Notice",
+        "publicationDate": "2026-08-14",
+        "agency": "Energy Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/08/14/2026-16632/combined-notice-of-filings-1",
+        "abstract": null,
+        "matchedProjectId": "north-plains-connector",
+        "matchedProjectName": "North Plains Connector"
+      }
+    ],
     "terrapower-natrium": [
       {
         "documentNumber": "2026-05067",
@@ -900,6 +937,76 @@
         "abstract": "The U.S. Nuclear Regulatory Commission (NRC), in cooperation with the U.S. Department of Energy (DOE), is issuing a final environmental impact statement (EIS), NUREG-2268, \"Environmental Impact Statement for the Construction Permit Application for Kemmerer Power Station, Unit 1: Final Report.\" The NRC is issuing this final EIS as part of its review of the application submitted by TerraPower, LLC (TerraPower) on behalf of US SFR Owner, LLC (USO), a wholly owned subsidiary of TerraPower, for a construction permit (CP) for a Natrium advanced reactor at a site in Lincoln County, Wyoming, designated as Kemmerer Power Station, Unit 1 (Kemmerer Unit 1). USO plans to build and operate Kemmerer Unit 1 to demonstrate the Natrium advanced reactor while ultimately replacing electricity generation capacity in the PacifiCorp service area following planned retirement of existing coal-fired facilities. The final EIS evaluates the environmental impacts of the proposed action of issuing a CP that would allow the construction of Kemmerer Unit 1, as well as the environmental impacts of alternatives to the proposed action.",
         "matchedProjectId": "terrapower-natrium",
         "matchedProjectName": "TerraPower Natrium (Kemmerer 1)"
+      }
+    ],
+    "tva-clinch-river-smr": [
+      {
+        "documentNumber": "2026-20345",
+        "title": "Tennessee Valley Authority; Clinch River Nuclear Unit 1; Construction Permit and Record of Decision",
+        "type": "Notice",
+        "publicationDate": "2026-10-05",
+        "agency": "Nuclear Regulatory Commission",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/10/05/2026-20345/tennessee-valley-authority-clinch-river-nuclear-unit-1-construction-permit-and-record-of-decision",
+        "abstract": "The U.S. Nuclear Regulatory Commission (NRC or the Commission) is providing notice of the issuance of Construction Permit (CP) No. CPAR-2 to Tennessee Valley Authority (TVA) for the Clinch River Nuclear Unit 1 reactor facility and the associated record of decision (ROD).",
+        "matchedProjectId": "tva-clinch-river-smr",
+        "matchedProjectName": "TVA Clinch River SMR (Unit 1)"
+      },
+      {
+        "documentNumber": "2026-14341",
+        "title": "Modernizing Reactor Licensing, Safety Oversight, and Siting Practices",
+        "type": "Proposed Rule",
+        "publicationDate": "2026-07-16",
+        "agency": "Nuclear Regulatory Commission",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/07/16/2026-14341/modernizing-reactor-licensing-safety-oversight-and-siting-practices",
+        "abstract": "Consistent with Executive Order 14300, \"Ordering the Reform of the Nuclear Regulatory Commission,\" the U.S. Nuclear Regulatory Commission (NRC) is conducting a review and wholesale revision of its regulations. This proposed rule aims to modernize reactor licensing, safety oversight, and siting practices addressing sections 5(f), 5(h), and 5(i) of Executive Order 14300, and additional items that contribute to adding additional generation to the electrical grid. Additionally, as part of the NRC's overarching review of all of its regulations, the agency identified a number of further changes to the NRC's regulations that will improve the efficiency and efficacy of its licensing process that are also included in this rulemaking.",
+        "matchedProjectId": "tva-clinch-river-smr",
+        "matchedProjectName": "TVA Clinch River SMR (Unit 1)"
+      },
+      {
+        "documentNumber": "2026-13662",
+        "title": "Tennessee Valley Authority; Clinch River Nuclear Site, Unit 1; Notice of Hearing",
+        "type": "Notice",
+        "publicationDate": "2026-07-07",
+        "agency": "Nuclear Regulatory Commission",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/07/07/2026-13662/tennessee-valley-authority-clinch-river-nuclear-site-unit-1-notice-of-hearing",
+        "abstract": "The U.S. Nuclear Regulatory Commission (NRC) is providing public notice of an uncontested hearing on a construction permit application from Tennessee Valley Authority for construction of Clinch River Nuclear Unit 1 at the Clinch River Nuclear Site in Roane County, Tennessee.",
+        "matchedProjectId": "tva-clinch-river-smr",
+        "matchedProjectName": "TVA Clinch River SMR (Unit 1)"
+      }
+    ],
+    "duane-arnold-restart": [
+      {
+        "documentNumber": "2026-25385",
+        "title": "NextEra Energy Duane Arnold, LLC; Duane Arnold Energy Center; Environmental Assessment and Finding of No Significant Impact",
+        "type": "Notice",
+        "publicationDate": "2026-12-14",
+        "agency": "Nuclear Regulatory Commission",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/12/14/2026-25385/nextera-energy-duane-arnold-llc-duane-arnold-energy-center-environmental-assessment-and-finding-of",
+        "abstract": "The U.S. Nuclear Regulatory Commission (NRC) is issuing an environmental assessment (EA) and finding of no significant impact (FONSI) evaluating the reasonably foreseeable environmental effects from proposed Federal actions related to reauthorizing power operations at Duane Arnold Energy Center (DAEC). Specifically, the NRC is considering issuance of an exemption and three license amendments, which were requested by NextEra Energy Duane Arnold, LLC (NEDA) to support the potential reauthorization of power operations at DAEC. The U.S. Department of Energy Office of Energy Dominance Financing is a cooperating agency.",
+        "matchedProjectId": "duane-arnold-restart",
+        "matchedProjectName": "Duane Arnold Energy Center Restart"
+      },
+      {
+        "documentNumber": "2026-20954",
+        "title": "Biweekly Notice; Applications and Amendments to Facility Operating Licenses and Combined Licenses Involving No Significant Hazards Considerations",
+        "type": "Notice",
+        "publicationDate": "2026-10-14",
+        "agency": "Nuclear Regulatory Commission",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/10/14/2026-20954/biweekly-notice-applications-and-amendments-to-facility-operating-licenses-and-combined-licenses",
+        "abstract": "Pursuant to section 189a.(2) of the Atomic Energy Act of 1954, as amended (the Act), the U.S. Nuclear Regulatory Commission (NRC) is publishing this regular biweekly notice. The Act requires the Commission to publish notice of any amendments issued, or proposed to be issued, and grants the Commission the authority to issue and make immediately effective any amendment to an operating license or combined license, as applicable, upon a determination by the Commission that such amendment involves no significant hazards consideration (NSHC), notwithstanding the pendency before the Commission of a request for a hearing from any person.",
+        "matchedProjectId": "duane-arnold-restart",
+        "matchedProjectName": "Duane Arnold Energy Center Restart"
+      },
+      {
+        "documentNumber": "2026-15750",
+        "title": "Biweekly Notice; Applications and Amendments to Facility Operating Licenses and Combined Licenses Involving No Significant Hazards Considerations",
+        "type": "Notice",
+        "publicationDate": "2026-08-04",
+        "agency": "Nuclear Regulatory Commission",
+        "htmlUrl": "https://www.federalregister.gov/documents/2026/08/04/2026-15750/biweekly-notice-applications-and-amendments-to-facility-operating-licenses-and-combined-licenses",
+        "abstract": "Pursuant to section 189a.(2) of the Atomic Energy Act of 1954, as amended (the Act), the U.S. Nuclear Regulatory Commission (NRC) is publishing this regular biweekly notice. The Act requires the Commission to publish notice of any amendments issued, or proposed to be issued, and grants the Commission the authority to issue and make immediately effective any amendment to an operating license or combined license, as applicable, upon a determination by the Commission that such amendment involves no significant hazards consideration (NSHC), notwithstanding the pendency before the Commission of a request for a hearing from any person.",
+        "matchedProjectId": "duane-arnold-restart",
+        "matchedProjectName": "Duane Arnold Energy Center Restart"
       }
     ],
     "palisades-nuclear": [
@@ -974,35 +1081,35 @@
     ],
     "coastal-virginia-offshore": [
       {
-        "documentNumber": "2025-11810",
-        "title": "South Atlantic Fishery Management Council (Council); Public Meetings",
+        "documentNumber": "2023-24295",
+        "title": "Notice of Availability of a Joint Record of Decision for the Proposed Coastal Virginia Offshore Wind Commercial Project",
         "type": "Notice",
-        "publicationDate": "2025-06-26",
-        "agency": "Commerce Department",
-        "htmlUrl": "https://www.federalregister.gov/documents/2025/06/26/2025-11810/south-atlantic-fishery-management-council-council-public-meetings",
-        "abstract": "The Council will hold a meeting of the Habitat and Ecosystem Advisory Panel Tuesday, July 15, 2025 through Thursday, July 17, 2025.",
+        "publicationDate": "2023-11-03",
+        "agency": "Interior Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2023/11/03/2023-24295/notice-of-availability-of-a-joint-record-of-decision-for-the-proposed-coastal-virginia-offshore-wind",
+        "abstract": "BOEM announces the availability of the joint ROD on the Final Environmental Impact Statement (EIS) for the construction and operations plan (COP) submitted by Virginia Electric and Power Company (dba Dominion Energy) for its proposed Coastal Virginia Offshore Wind Commercial Project (Project), offshore Virginia Beach, Virginia. The joint ROD includes the Department of the Interior's (DOI) decision regarding the COP and NMFS' plans for decision, pending completion of all statutory processes, regarding Dominion Energy's requested Incidental Take Regulations (ITR) and an associated Letter of Authorization (LOA) under the Marine Mammal Protection Act (MMPA). NMFS has adopted the final EIS to support its decision of whether or not to issue the requested ITR under the MMPA. The joint ROD concludes the National Environmental Policy Act process for each agency.",
         "matchedProjectId": "coastal-virginia-offshore",
         "matchedProjectName": "Coastal Virginia Offshore Wind"
       },
       {
-        "documentNumber": "2025-06681",
-        "title": "Safety Zone; Cable Laying Corridor, Atlantic Ocean, Virginia Beach, Virginia",
-        "type": "Rule",
-        "publicationDate": "2025-04-21",
-        "agency": "Homeland Security Department",
-        "htmlUrl": "https://www.federalregister.gov/documents/2025/04/21/2025-06681/safety-zone-cable-laying-corridor-atlantic-ocean-virginia-beach-virginia",
-        "abstract": "The Coast Guard is establishing a temporary, moving safety zone to surround nearshore operations conducted by a cable laying barge. This action is necessary to provide for the safety of life on these navigable waters near Virginia Beach, Virginia. Cable lay and burial operations will create navigational hazards moving along a corridor from shore extending seaward 12 NM. This rulemaking will prohibit persons and vessels from entering the safety zone unless authorized by the Captain of the Port, Sector Virginia or a designated representative.",
+        "documentNumber": "2023-21337",
+        "title": "Notice of Availability of a Final Environmental Impact Statement for the Proposed Coastal Virginia Offshore Wind Commercial Project, Offshore Virginia",
+        "type": "Notice",
+        "publicationDate": "2023-09-29",
+        "agency": "Interior Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2023/09/29/2023-21337/notice-of-availability-of-a-final-environmental-impact-statement-for-the-proposed-coastal-virginia",
+        "abstract": "BOEM announces the availability of the final environmental impact statement (FEIS) for the construction and operations plan (COP) submitted by Virginia Electric and Power Company (dba Dominion Energy) for the proposed Coastal Virginia Offshore Wind Commercial Project (Project), offshore Virginia Beach, Virginia. The FEIS analyzes the potential environmental impacts of the Project as described in the COP (the proposed action) and the alternatives to the proposed action, including the no action alternative. The FEIS will inform BOEM's decision whether to approve, approve with modifications, or disapprove the COP.",
         "matchedProjectId": "coastal-virginia-offshore",
         "matchedProjectName": "Coastal Virginia Offshore Wind"
       },
       {
-        "documentNumber": "2024-19587",
-        "title": "Takes of Marine Mammals Incidental to Specified Activities; Taking Marine Mammals Incidental to the Atlantic Shores South Project Offshore of New Jersey",
-        "type": "Rule",
-        "publicationDate": "2024-09-24",
-        "agency": "Commerce Department",
-        "htmlUrl": "https://www.federalregister.gov/documents/2024/09/24/2024-19587/takes-of-marine-mammals-incidental-to-specified-activities-taking-marine-mammals-incidental-to-the",
-        "abstract": "In accordance with the regulations implementing the Marine Mammal Protection Act (MMPA), as amended, the National Marine Fisheries Service (hereafter, \"NMFS\") promulgates regulations to govern the incidental taking of marine mammals by Atlantic Shores Offshore Wind Project 1, LLC, the project company of the original applicant, Atlantic Shores Offshore Wind, LLC, a joint venture between EDF-RE Offshore Development LLC (a wholly owned subsidiary of EDF Renewables, Inc.) and Shell New Energies US LLC, during the construction of the Atlantic Shores South Project (hereafter, \"Atlantic Shores South\" or the \"Project\"), an offshore wind energy project located in Federal and State waters offshore of New Jersey, specifically within the Bureau of Ocean Energy Management (hereafter, \"BOEM\") Commercial Lease of Submerged Lands for Renewable Energy Development on the Outer Continental Shelf (hereafter, \"OCS\") Lease Areas OCS-A-0499 and OCS- A-0570 (hereafter, \"Lease Areas\") and along export cable routes to sea-to-shore transition points. The Project will be divided into 2 projects in 2 areas: Project 1 and Project 2 (the combined hereafter referred to as the \"Project Area\"), over the course of 5 years (January 1, 2025, through December 31, 2029). Of note, the proposed rule for this action named only OCS-A-0499 and the parent company, Atlantic Shores Offshore Wind LLC, with 2 subsidiaries who control each component of the Project (i.e., Project 1 is controlled by Atlantic Shores Offshore Wind Project 1, LLC, and Project 2 is controlled by Atlantic Shores Offshore Wind Project 2, LLC). However, after publication of the proposed rule, Atlantic Shores Offshore Wind LLC notified NMFS that this rulemaking should be issued for Atlantic Shores Offshore Wind Project 1, LLC (\"Project Company 1\"). Furthermore, Project Company 1 now maintains ownership of both Project 1 and Project 2, rather than 2 separate subsidiaries for each of Project 1 and Project 2. As a result of this, the applicant requested that the Letter of Authorization (hereafter, \"LOA\"), if issued, be issued to Project Company 1, which would oversee the construction of both Project 1 and Project 2 (where the latter Project would be operated by \"Atlantic Shores Offshore Wind Project 2, LLC\" (\"Project Company 2\")). These regulations, which allow for the issuance of a LOA for the incidental take of marine mammals during construction-related activities within the Project Area during the effective dates of the regulations, prescribe the permissible methods of taking and other means of effecting the least practicable adverse impact on marine mammal species or stocks and their habitat as well as requirements pertaining to the monitoring and reporting of such taking.",
+        "documentNumber": "2022-27183",
+        "title": "Notice of Availability of the Draft Environmental Impact Statement for the Coastal Virginia Offshore Wind (CVOW) Commercial Project",
+        "type": "Notice",
+        "publicationDate": "2022-12-16",
+        "agency": "Interior Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2022/12/16/2022-27183/notice-of-availability-of-the-draft-environmental-impact-statement-for-the-coastal-virginia-offshore",
+        "abstract": "BOEM announces the availability of the draft environmental impact statement (DEIS) for the construction and operations plan (COP) submitted by Virginia Electric and Power Company, doing business as Dominion Energy Virginia (Dominion Energy), for its proposed Coastal Virginia Offshore Wind Commercial Project (CVOW Project or Project). The DEIS analyzes the potential environmental impacts of the Project as described in the COP (the proposed action) and alternatives to the proposed action, including no action. This notice of availability announces the start of the public review and comment period, as well as the dates and times for virtual public hearings on the DEIS. After the comment period and public hearings, BOEM will publish a final environmental impact statement (FEIS) addressing comments received on the DEIS. The FEIS will inform BOEM's decision whether to approve, approve with modifications, or disapprove the Dominion Energy COP for the CVOW Project.",
         "matchedProjectId": "coastal-virginia-offshore",
         "matchedProjectName": "Coastal Virginia Offshore Wind"
       }
@@ -1348,37 +1455,87 @@
     ],
     "south32-hermosa": [
       {
-        "documentNumber": "2026-19671",
-        "title": "Clarifying the Scope of “Applicable Requirements” Under State Operating Permit Programs and the Federal Operating Permit Program",
+        "documentNumber": "2024-10048",
+        "title": "Sierra Vista Ranger District; Coronado National Forest; Arizona; Hermosa Critical Minerals Project",
+        "type": "Notice",
+        "publicationDate": "2024-05-10",
+        "agency": "Agriculture Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2024/05/10/2024-10048/sierra-vista-ranger-district-coronado-national-forest-arizona-hermosa-critical-minerals-project",
+        "abstract": "The USDA Forest Service, Coronado National Forest, is preparing an environmental impact statement (EIS) to evaluate and disclose the potential environmental effects from the proposed Hermosa Critical Minerals Exploration and Mine Plan of Operations, submitted by South32 Hermosa Inc. (proponent), to occupy and use National Forest System lands for operations associated with an expansion of an underground polymetallic development. The proposed mine plan of operations (MPO) may also require an amendment to the 2018 Coronado National Forest Land and Resource Management Plan (forest plan) to include site-specific exceptions to plan direction to accommodate the proposed exploration and mining operations. The Forest Service is providing this public scoping opportunity to gather information to inform the environmental review and decision-making process.",
+        "matchedProjectId": "south32-hermosa",
+        "matchedProjectName": "South32 Hermosa Critical Minerals"
+      }
+    ],
+    "newrange-northmet": [
+      {
+        "documentNumber": "2010-25755",
+        "title": "Superior National Forest, Minnesota",
+        "type": "Notice",
+        "publicationDate": "2010-10-13",
+        "agency": "Defense Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2010/10/13/2010-25755/superior-national-forest-minnesota",
+        "abstract": "The SDEIS will supplement and supersede the Draft EIS of October 27, 2009 (DEIS), which was produced jointly by the US Army Corps of Engineers (USACE) and the Minnesota Department of Natural Resources (MNDNR), released for public comment on November 6, 2009. The SDEIS will respond to concerns about wetlands and water quality issues associated with the NorthMet mining and ore processing proposal, located in Northeast Minnesota, as identified by the US Environmental Protection Agency and other commentors. The SDEIS will also incorporate potential effects from a proposed land exchange between the USDA Superior National Forest (SNF) and PolyMet Mining, Inc. (PolyMet). The SNF will join the USACE and MNDNR as a third lead agency responsible for EIS preparation because the land where the mine is proposed is owned by the SNF. Cooperating Agencies for preparation of the SDEIS include Minnesota Bands of Chippewa/Ojibwe (Bois Forte and Fond du Lac). Others who have requested to become cooperating agencies include the United States Environmental Protection Agency (USEPA) and the Grand Portage Band of Chippewa/Ojibwe. Federal laws and policies, which the joint lead agencies are required to consider, will be outlined in the EIS for both mine permiting and land exchange processes.",
+        "matchedProjectId": "newrange-northmet",
+        "matchedProjectName": "NewRange Copper Nickel (NorthMet)"
+      },
+      {
+        "documentNumber": "05-13018",
+        "title": "Intent To Prepare a Draft Environmental Impact Statement (DEIS) for the Construction and Operation of an Open Pit Copper/Nickel/Cobalt/Precious Metals Mine, an Ore Processing Plant, and Tailings Basin Proposed by PolyMet Mining, Inc. Near Babbitt and Hoyt Lakes in St. Louis County, MN",
+        "type": "Notice",
+        "publicationDate": "2005-07-01",
+        "agency": "Defense Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2005/07/01/05-13018/intent-to-prepare-a-draft-environmental-impact-statement-deis-for-the-construction-and-operation-of",
+        "abstract": "PolyMet Mining, Inc., has applied to the St. Paul District, Corps of Engineers (Corps) for a permit to discharge fill material into wetlands to facilitate the construction and operation of an open pit copper/ nickel/cobalt/precious metals mine in the low grade polymetallic disseminated magmatic sulfide NorthMet deposit in northeastern Minnesota, approximately 6 miles south of the town of Babbitt. The mining process would require the construction of waste and product stockpiles near the open pit. Ore processing would be conducted at a currently inactive taconite processing plant (modifications would be necessary), and ore tailings would be disposed of in a currently inactive taconite tailings basin adjacent to the processing plant. The processing plant and tailings basin are located about 8 miles west of the NorthMet deposit and about 5 miles north of the town of Hoyt Lakes. Ore would be transported from the mine to the processing plant via an existing railroad line. Construction of a railroad spur to the mine and a connecting railroad line to the plant site would be required. Project plans call for the mining of up to 32,000 tons of ore per day after overburden and waste rock stripping and stockpiling. Mining operations would be conducted 24 hours per day, 365 days per year, over the 20- year life of the project. Processing the ore would involve crushing, grinding, flotation, and hydrometallurgical processing. Cathode copper (high purity metal) would be produced on-site by solvent extraction and electrowinning. The processing would produce other metals (nickel, cobalt, palladium, platinum, and gold) as precipitates rather than as finished metal. The precipitates would be shipped offsite for further refining. The project would require dredging or discharging fill material into an estimated 1,257 acres of wetlands. While some of the wetlands may be isolated, the majority of the wetlands are adjacent to the Partridge River, which is a tributary to the St. Louis River, which is a navigable water of the United States. A specific compensatory wetland mitigation plan has not yet been developed for the project. PolyMet Mining, Inc., has expressed interest in working with various interested federal and state agencies to develop an acceptable plan that would meet federal and state compensatory mitigation requirements. The discharge of fill material into waters of the United States requires a permit pursuant to Section 404 of the Clean Water Act. The final environmental impact statement will be used as a basis for the permit decision and to ensure compliance with the National Environmental Policy Act (NEPA).",
+        "matchedProjectId": "newrange-northmet",
+        "matchedProjectName": "NewRange Copper Nickel (NorthMet)"
+      }
+    ],
+    "kings-mountain-lithium": [
+      {
+        "documentNumber": "2024-06809",
+        "title": "Greenhouse Gas Emissions Standards for Heavy-Duty Vehicles-Phase 3",
         "type": "Rule",
-        "publicationDate": "2026-09-25",
+        "publicationDate": "2024-04-22",
         "agency": "Environmental Protection Agency",
-        "htmlUrl": "https://www.federalregister.gov/documents/2026/09/25/2026-19671/clarifying-the-scope-of-applicable-requirements-under-state-operating-permit-programs-and-the",
-        "abstract": "The U.S. Environmental Protection Agency (EPA) is updating the title V operating permit program regulations to codify the Agency's existing interpretations and policies concerning when and whether \"applicable requirements\" established in other Clean Air Act (CAA) programs may be reviewed, modified, and/or implemented through the title V operating permit program. Specifically, this final rule clarifies the limited situations in which requirements under the New Source Review (NSR) preconstruction permitting program would be reviewed using the EPA's title V oversight authorities. Additionally, this final rule clarifies that requirements related to an owner or operator's general duty to prevent accidental releases of hazardous substances are not \"applicable requirements\" for title V purposes and are, therefore, not implemented through title V.",
-        "matchedProjectId": "south32-hermosa",
-        "matchedProjectName": "South32 Hermosa Critical Minerals"
+        "htmlUrl": "https://www.federalregister.gov/documents/2024/04/22/2024-06809/greenhouse-gas-emissions-standards-for-heavy-duty-vehicles-phase-3",
+        "abstract": "The Environmental Protection Agency (EPA) is promulgating new greenhouse gas (GHG) emissions standards for model year (MY) 2032 and later heavy-duty highway vehicles that phase in starting as early MY 2027 for certain vehicle categories. The phase in revises certain MY 2027 GHG standards that were established previously under EPA's Greenhouse Gas Emissions and Fuel Efficiency Standards for Medium- and Heavy-Duty Engines and Vehicles--Phase 2 rule (\"HD GHG Phase 2\"). This document also updates discrete elements of the Averaging Banking and Trading program, including providing additional flexibilities for manufacturers to support the implementation of the Phase 3 program balanced by limiting the availability of certain advanced technology credits initially established under the HD GHG Phase 2 rule. EPA is also adding warranty requirements for batteries and other components of zero-emission vehicles and requiring customer-facing battery state-of- health monitors for plug-in hybrid and battery electric vehicles. In this action, we are also finalizing additional revisions, including clarifying and editorial amendments to certain highway heavy-duty vehicle provisions and certain test procedures for heavy-duty engines.",
+        "matchedProjectId": "kings-mountain-lithium",
+        "matchedProjectName": "Kings Mountain Lithium Mine"
       },
       {
-        "documentNumber": "2025-19262",
-        "title": "Clean Air Act Operating Permit Program; Order on Petition for Objection to State Operating Permit for the South32 Hermosa Project",
-        "type": "Notice",
-        "publicationDate": "2025-10-02",
+        "documentNumber": "2024-06214",
+        "title": "Multi-Pollutant Emissions Standards for Model Years 2027 and Later Light-Duty and Medium-Duty Vehicles",
+        "type": "Rule",
+        "publicationDate": "2024-04-18",
         "agency": "Environmental Protection Agency",
-        "htmlUrl": "https://www.federalregister.gov/documents/2025/10/02/2025-19262/clean-air-act-operating-permit-program-order-on-petition-for-objection-to-state-operating-permit-for",
-        "abstract": "The Environmental Protection Agency (EPA) Administrator signed an order dated May 30, 2025, granting in part and denying in part a petition dated September 13, 2024, from the Center for Biological Diversity, Patagonia Area Resource Alliance, Sierra Club, Arizona Mining Reform Coalition, Calabasas Alliance/La Alianza Calabasas, and Friends of the Santa Cruz River. The Petition requested that the EPA object to a Clean Air Act (CAA) title V operating permit issued by the Arizona Department of Environmental Quality (ADEQ) to South32 Hermosa Project (\"Hermosa\") for its zinc, lead, manganese, and silver mine in Santa Cruz County, Arizona.",
-        "matchedProjectId": "south32-hermosa",
-        "matchedProjectName": "South32 Hermosa Critical Minerals"
+        "htmlUrl": "https://www.federalregister.gov/documents/2024/04/18/2024-06214/multi-pollutant-emissions-standards-for-model-years-2027-and-later-light-duty-and-medium-duty",
+        "abstract": "Under the Clean Air Act, the Environmental Protection Agency (EPA) is establishing new, more protective emissions standards for criteria pollutants and greenhouse gases (GHG) for light-duty vehicles and Class 2b and 3 (\"medium-duty\") vehicles that will phase-in over model years 2027 through 2032. In addition, EPA is finalizing GHG program revisions in several areas, including off-cycle and air conditioning credits, the treatment of upstream emissions associated with zero-emission vehicles and plug-in hybrid electric vehicles in compliance calculations, medium-duty vehicle incentive multipliers, and vehicle certification and compliance. EPA is also establishing new standards to control refueling emissions from incomplete medium-duty vehicles, and battery durability and warranty requirements for light- duty and medium-duty electric and plug-in hybrid electric vehicles. EPA is also finalizing minor amendments to update program requirements related to aftermarket fuel conversions, importing vehicles and engines, evaporative emission test procedures, and test fuel specifications for measuring fuel economy.",
+        "matchedProjectId": "kings-mountain-lithium",
+        "matchedProjectName": "Kings Mountain Lithium Mine"
       },
       {
-        "documentNumber": "2025-15453",
-        "title": "Notice Pursuant to the National Cooperative Research and Production Act of 1993-Defense Industrial Based Consortium",
+        "documentNumber": "06-6954",
+        "title": "Office of Hazardous Materials Safety; Actions on Special Permit Applications",
         "type": "Notice",
-        "publicationDate": "2025-08-14",
-        "agency": "Justice Department",
-        "htmlUrl": "https://www.federalregister.gov/documents/2025/08/14/2025-15453/notice-pursuant-to-the-national-cooperative-research-and-production-act-of-1993-defense-industrial",
-        "abstract": null,
-        "matchedProjectId": "south32-hermosa",
-        "matchedProjectName": "South32 Hermosa Critical Minerals"
+        "publicationDate": "2006-08-16",
+        "agency": "Transportation Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2006/08/16/06-6954/office-of-hazardous-materials-safety-actions-on-special-permit-applications",
+        "abstract": "In accordance with the procedures governing the application for, and the processing of, special permits from the Department of Transportation's Hazardous Material Regulations (49 CFR part 107, subpart B), notice is hereby given of the actions on special permit applications in January 2005 to June 2006. The mode of transportation involved are identified by a number in the \"Nature of Application\" portion of the table below as follows: 1--Motor vehicle, 2--Rail freight, 3--Cargo vessel, 4--Cargo aircraft only, 5--Passenger-carrying aircraft. Application numbers prefixed by the letters EE represent applications for Emergency Special Permits. It should be noted that some of the sections cited were those in effect at the time certain special permits were issued.",
+        "matchedProjectId": "kings-mountain-lithium",
+        "matchedProjectName": "Kings Mountain Lithium Mine"
+      }
+    ],
+    "smackover-lithium-ar": [
+      {
+        "documentNumber": "2024-06214",
+        "title": "Multi-Pollutant Emissions Standards for Model Years 2027 and Later Light-Duty and Medium-Duty Vehicles",
+        "type": "Rule",
+        "publicationDate": "2024-04-18",
+        "agency": "Environmental Protection Agency",
+        "htmlUrl": "https://www.federalregister.gov/documents/2024/04/18/2024-06214/multi-pollutant-emissions-standards-for-model-years-2027-and-later-light-duty-and-medium-duty",
+        "abstract": "Under the Clean Air Act, the Environmental Protection Agency (EPA) is establishing new, more protective emissions standards for criteria pollutants and greenhouse gases (GHG) for light-duty vehicles and Class 2b and 3 (\"medium-duty\") vehicles that will phase-in over model years 2027 through 2032. In addition, EPA is finalizing GHG program revisions in several areas, including off-cycle and air conditioning credits, the treatment of upstream emissions associated with zero-emission vehicles and plug-in hybrid electric vehicles in compliance calculations, medium-duty vehicle incentive multipliers, and vehicle certification and compliance. EPA is also establishing new standards to control refueling emissions from incomplete medium-duty vehicles, and battery durability and warranty requirements for light- duty and medium-duty electric and plug-in hybrid electric vehicles. EPA is also finalizing minor amendments to update program requirements related to aftermarket fuel conversions, importing vehicles and engines, evaporative emission test procedures, and test fuel specifications for measuring fuel economy.",
+        "matchedProjectId": "smackover-lithium-ar",
+        "matchedProjectName": "Smackover Lithium (South West AR)"
       }
     ],
     "bear-lodge-rare-earth": [
@@ -1414,6 +1571,41 @@
         "abstract": null,
         "matchedProjectId": "bear-lodge-rare-earth",
         "matchedProjectName": "Bear Lodge Rare Earth Project"
+      }
+    ],
+    "ambler-arctic-ak": [
+      {
+        "documentNumber": "2025-01955",
+        "title": "Unleashing Alaska's Extraordinary Resource Potential",
+        "type": "Presidential Document",
+        "publicationDate": "2025-01-29",
+        "agency": "Executive Office of the President",
+        "htmlUrl": "https://www.federalregister.gov/documents/2025/01/29/2025-01955/unleashing-alaskas-extraordinary-resource-potential",
+        "abstract": null,
+        "matchedProjectId": "ambler-arctic-ak",
+        "matchedProjectName": "Arctic Deposit & Ambler Mining District"
+      },
+      {
+        "documentNumber": "2023-22870",
+        "title": "Notice of Availability of the Ambler Road Draft Supplemental Environmental Impact Statement, Alaska",
+        "type": "Notice",
+        "publicationDate": "2023-10-20",
+        "agency": "Interior Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2023/10/20/2023-22870/notice-of-availability-of-the-ambler-road-draft-supplemental-environmental-impact-statement-alaska",
+        "abstract": "In compliance with the National Environmental Policy Act of 1969, as amended, and the Federal Land Policy and Management Act of 1976, as amended, the Bureau of Land Management (BLM) announces the availability of a Draft Supplemental Environmental Impact Statement (EIS) for the proposed Ambler Road project.",
+        "matchedProjectId": "ambler-arctic-ak",
+        "matchedProjectName": "Arctic Deposit & Ambler Mining District"
+      },
+      {
+        "documentNumber": "2022-20251",
+        "title": "Notice of Intent To Prepare a Supplemental Environmental Impact Statement for the Proposed Ambler Mining District Industrial Access Road, Fairbanks, Alaska",
+        "type": "Notice",
+        "publicationDate": "2022-09-20",
+        "agency": "Interior Department",
+        "htmlUrl": "https://www.federalregister.gov/documents/2022/09/20/2022-20251/notice-of-intent-to-prepare-a-supplemental-environmental-impact-statement-for-the-proposed-ambler",
+        "abstract": "In compliance with the National Environmental Policy Act of 1969 (NEPA), as amended, the Federal Land Policy and Management Act of 1976 (FLPMA), as amended, and the Alaska National Interest Lands Conservation Act of 1980 (ANILCA), as amended, the Bureau of Land Management (BLM) intends to prepare a Supplemental Environmental Impact Statement (EIS) to consider the effects of Federal authorizations to construct and operate a 200+mile long industrial access road in the southern Brooks Range foothills of Alaska, terminating at the Ambler Mining District. By this notice BLM is announcing the beginning of the scoping process to solicit public comments and identify issues.",
+        "matchedProjectId": "ambler-arctic-ak",
+        "matchedProjectName": "Arctic Deposit & Ambler Mining District"
       }
     ],
     "rio-grande-lng": [

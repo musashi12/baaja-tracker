@@ -1,0 +1,30 @@
+name: Sync Federal Register Filings
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger-sync:
+    if: vars.BAAJA_API_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger BAAJA API Federal Register sync
+        env:
+          API_URL: ${{ vars.BAAJA_API_URL }}
+          SYNC_SECRET: ${{ secrets.BAAJA_SYNC_SECRET }}
+        run: |
+          for attempt in 1 2 3; do
+            echo "Attempt $attempt: POST ${API_URL%/}/api/sync"
+            code=$(curl -sS -o /tmp/sync_resp.json -w "%{http_code}" -X POST "${API_URL%/}/api/sync" \
+              -H "Content-Type: application/json" \
+              -H "x-sync-secret: ${SYNC_SECRET}")
+            cat /tmp/sync_resp.json && echo ""
+            if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            echo "Received HTTP $code; retrying in 15s..."
+            sleep 15
+          done
+          exit 1

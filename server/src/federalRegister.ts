@@ -216,7 +216,15 @@ export async function runFederalRegisterSync(): Promise<{
     projectFilings,
   };
 
-  await saveSyncCache(cache);
+  try {
+    await saveSyncCache(cache);
+  } catch (err) {
+    console.warn(
+      `[sync] Could not persist cache to disk (continuing in-memory): ${
+        err instanceof Error ? err.message : String(err)
+      }`
+    );
+  }
 
   const status: SyncStatus = {
     lastSyncedAt: cache.lastSyncedAt,

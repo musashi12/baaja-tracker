@@ -14,6 +14,7 @@ import {
   runFederalRegisterSync,
   type SyncCacheFile,
 } from './federalRegister.js';
+import { createExportsRouter } from './routes/exports.js';
 
 const PORT = Number(process.env.PORT || 3001);
 const SYNC_INTERVAL_MS = Number(process.env.SYNC_INTERVAL_MS || 6 * 60 * 60 * 1000); // 6 hours
@@ -129,6 +130,14 @@ app.get('/api/feed', (req, res) => {
   }
   res.json({ count: items.length, sync: getSyncStatus(), feed: items });
 });
+
+app.use(
+  createExportsRouter({
+    getEnrichedProjects,
+    getFeed: () => cache.feed,
+    getSyncStatus,
+  })
+);
 
 app.post('/api/sync', async (req, res) => {
   const providedSecret = req.header('x-sync-secret') || '';

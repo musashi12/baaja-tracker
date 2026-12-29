@@ -10,14 +10,17 @@ import {
   type ImpactType,
 } from '../shared/baajaCatalog';
 import { STATE_CODE_TO_NAME } from './data/usStates';
-import { fetchDashboard, getFallbackDashboard, triggerSync } from './lib/api';
+import { API_BASE, fetchDashboard, getFallbackDashboard, triggerSync } from './lib/api';
 import { USProjectMap } from './components/USProjectMap';
 import { ProjectDetailDrawer } from './components/ProjectDetailDrawer';
 import { FederalFeedView } from './components/FederalFeedView';
 import { RolloutTimelineView } from './components/RolloutTimelineView';
 import { SourcesModal } from './components/SourcesModal';
+import { StateSummaryPanel } from './components/StateSummaryPanel';
+import { ExportMenu } from './components/ExportMenu';
+import { StatutesView } from './components/StatutesView';
 
-type TabId = 'projects' | 'feed' | 'timeline';
+type TabId = 'projects' | 'statutes' | 'feed' | 'timeline';
 
 function formatRelativeSync(iso: string | null): string {
   if (!iso) return 'Static snapshot';
@@ -130,6 +133,20 @@ export default function App() {
     setSelectedProjectId(project.id);
   };
 
+  const handleSelectStatuteProjects = (statuteCitation: string) => {
+    setSelectedCategory('all');
+    setSelectedImpact('all');
+    setSelectedState(null);
+    setSearchQuery(statuteCitation);
+    setActiveTab('projects');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const selectedStateProjects = useMemo(() => {
+    if (!selectedState) return [];
+    return data.projects.filter((p) => p.states.includes(selectedState));
+  }, [data.projects, selectedState]);
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#111315]">
       {/* Slim Editorial Navigation Bar */}
@@ -149,6 +166,7 @@ export default function App() {
           <nav className="flex items-center gap-6 h-full" aria-label="Views">
             {[
               { id: 'projects' as const, label: 'Projects' },
+              { id: 'statutes' as const, label: 'Statutes' },
               {
                 id: 'feed' as const,
                 label: 'Federal Feed',
@@ -324,15 +342,35 @@ export default function App() {
               onSelectImpact={setSelectedImpact}
             />
 
+            {/* Contextual State Summary Strip (shown when a state is clicked on the map) */}
+            {selectedState && (
+              <StateSummaryPanel
+                stateCode={selectedState}
+                stateName={STATE_CODE_TO_NAME[selectedState] ?? selectedState}
+                projects={selectedStateProjects}
+                onClearState={() => setSelectedState(null)}
+                onSelectProject={handleOpenProject}
+                apiBase={API_BASE}
+              />
+            )}
+
             {/* Clean Editorial Project Table */}
             <section className="pt-2 space-y-3">
-              <div className="flex items-baseline justify-between">
-                <h2 className="font-serif-editorial text-xl font-medium text-[#111315]">
-                  Tracked Projects
-                </h2>
-                <span className="font-mono-tabular text-xs text-[#8A8E94]">
-                  {filteredProjects.length} of {data.projects.length}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-baseline gap-2.5">
+                  <h2 className="font-serif-editorial text-xl font-medium text-[#111315]">
+                    Tracked Projects
+                  </h2>
+                  <span className="font-mono-tabular text-xs text-[#8A8E94]">
+                    {filteredProjects.length} of {data.projects.length}
+                  </span>
+                </div>
+                <ExportMenu
+                  apiBase={API_BASE}
+                  stateFilter={selectedState}
+                  categoryFilter={selectedCategory}
+                  impactFilter={selectedImpact}
+                />
               </div>
 
               {filteredProjects.length === 0 ? (
@@ -431,6 +469,14 @@ export default function App() {
               )}
             </section>
           </div>
+        )}
+
+        {/* BILL & STATUTES TAB */}
+        {activeTab === 'statutes' && (
+          <StatutesView
+            projects={data.projects}
+            onSelectStatuteProjects={handleSelectStatuteProjects}
+          />
         )}
 
         {/* LIVE FEDERAL FEED TAB */}

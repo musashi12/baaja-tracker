@@ -13,7 +13,7 @@ function resolveApiBase(): string {
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
 
-const API_BASE = resolveApiBase();
+export const API_BASE = resolveApiBase();
 
 export function getFallbackDashboard(): DashboardPayload {
   return {
