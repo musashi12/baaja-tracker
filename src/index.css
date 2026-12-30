@@ -120,3 +120,13 @@
 .editorial-scroll::-webkit-scrollbar-thumb:hover {
   background-color: rgba(17, 19, 21, 0.24);
 }
+
+/* Clean horizontal scroll strip for mobile navigation tabs */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

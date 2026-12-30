@@ -1,15 +1,225 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   LAW_METADATA,
   NATIONAL_QUEUE_DATA,
+  type FederalFiling,
   type RolloutMilestone,
 } from '../../shared/baajaCatalog';
 import { MOTION } from '../lib/motion';
+import { downloadMilestoneIcs, isExactCalendarDate } from '../lib/calendar';
 
 interface RolloutTimelineViewProps {
   milestones: RolloutMilestone[];
   today: Date;
+  feed?: FederalFiling[];
+  onNotify?: (title: string, detail?: string) => void;
+}
+
+const FERC_COMMENT_MAILTO =
+  'mailto:BAAJA@ferc.gov?subject=BAAJA%20(P.L.%20119-155)%20Implementation%20Comments';
+
+function isFercCommentMilestone(m: RolloutMilestone): boolean {
+  return (
+    m.id === 'm-ferc-comment' ||
+    m.id === 'm-ferc-comments' ||
+    m.title.toLowerCase().includes('baaja@ferc.gov')
+  );
+}
+
+interface MilestoneMatchRule {
+  agencies: string[];
+  keywords: string[];
+  requireKeyword?: boolean;
+}
+
+function getMilestoneRule(m: RolloutMilestone): MilestoneMatchRule {
+  switch (m.id) {
+    case 'm-intro':
+    case 'm-passed':
+      return {
+        agencies: [],
+        keywords: ['baaja', '119-155', 'h.r. 2347', 'affordability and jobs'],
+        requireKeyword: true,
+      };
+    case 'm-ferc-advisor':
+      return {
+        agencies: ['federal energy regulatory', 'ferc'],
+        keywords: ['baaja', 'advisor', 'implementation', 'notice of inquiry', 'stakeholder'],
+        requireKeyword: true,
+      };
+    case 'm-ferc-comment':
+    case 'm-ferc-comments':
+      return {
+        agencies: ['federal energy regulatory', 'ferc'],
+        keywords: [
+          'baaja',
+          'comment',
+          'notice of inquiry',
+          'technical conference',
+          'rulemaking',
+          'implementation',
+          'prioritization',
+        ],
+        requireKeyword: true,
+      };
+    case 'm-ferc-2107':
+      return {
+        agencies: ['federal energy regulatory', 'ferc'],
+        keywords: [
+          '2107',
+          'data center',
+          'large load',
+          'computational',
+          'pricing',
+          'cost allocation',
+          'rate',
+          'tariff',
+          'transmission',
+        ],
+      };
+    case 'm-ferc-tx':
+      return {
+        agencies: [
+          'federal energy regulatory',
+          'ferc',
+          'environmental protection',
+          'council on environmental quality',
+          'ceq',
+          'energy department',
+          'land management',
+        ],
+        keywords: [
+          'nepa',
+          'national environmental policy',
+          'environmental impact',
+          'categorical exclusion',
+          'transmission',
+          'siting',
+          'backstop',
+          'corridor',
+          '2101',
+          '2103',
+          'permitting',
+        ],
+        requireKeyword: true,
+      };
+    case 'm-agency-180':
+      return {
+        agencies: [
+          'land management',
+          'interior',
+          'permitting improvement',
+          'energy information',
+          'energy department',
+        ],
+        keywords: [
+          'geothermal',
+          'fast-41',
+          'permitting dashboard',
+          'transparency',
+          'eia',
+          'data center',
+          'electricity survey',
+          'load',
+          'right-of-way',
+          'leasing',
+        ],
+        requireKeyword: true,
+      };
+    case 'm-ferc-2028':
+      return {
+        agencies: ['federal energy regulatory', 'ferc'],
+        keywords: [
+          'interconnection',
+          'queue',
+          '2106',
+          '2110',
+          'planning',
+          'generator',
+          'transmission',
+        ],
+        requireKeyword: true,
+      };
+    case 'm-oversight':
+      return {
+        agencies: [
+          'council on environmental quality',
+          'permitting improvement',
+          'environmental protection',
+        ],
+        keywords: ['nepa', 'fast-41', 'oversight', 'permitting', 'environmental review', 'report'],
+        requireKeyword: true,
+      };
+    default: {
+      const agencyLower = m.agency.toLowerCase();
+      const agencies: string[] = [];
+      if (agencyLower.includes('ferc')) agencies.push('federal energy regulatory', 'ferc');
+      if (agencyLower.includes('epa')) agencies.push('environmental protection');
+      if (agencyLower.includes('ceq')) agencies.push('council on environmental quality');
+      if (agencyLower.includes('doi') || agencyLower.includes('blm')) {
+        agencies.push('land management', 'interior');
+      }
+      if (agencyLower.includes('doe') || agencyLower.includes('eia')) {
+        agencies.push('energy department', 'energy information');
+      }
+      if (agencyLower.includes('nrc')) agencies.push('nuclear regulatory');
+      if (agencyLower.includes('fpisc')) agencies.push('permitting improvement');
+      const text = `${m.title} ${m.description}`.toLowerCase();
+      const keywords = [
+        'transmission',
+        'interconnection',
+        'nepa',
+        'geothermal',
+        'data center',
+        'permitting',
+        'baaja',
+      ].filter((kw) => text.includes(kw));
+      return { agencies, keywords, requireKeyword: keywords.length > 0 };
+    }
+  }
+}
+
+function matchFilingsForMilestone(
+  milestone: RolloutMilestone,
+  feed: FederalFiling[]
+): FederalFiling[] {
+  if (!feed || feed.length === 0) return [];
+  const rule = getMilestoneRule(milestone);
+  const scored: { filing: FederalFiling; score: number }[] = [];
+  const seen = new Set<string>();
+
+  for (const filing of feed) {
+    if (seen.has(filing.documentNumber)) continue;
+    const agencyText = filing.agency.toLowerCase();
+    const contentText = `${filing.title} ${filing.abstract ?? ''}`.toLowerCase();
+
+    const agencyMatch =
+      rule.agencies.length === 0 ||
+      rule.agencies.some((a) => agencyText.includes(a));
+    if (!agencyMatch) continue;
+
+    let keywordHits = 0;
+    for (const kw of rule.keywords) {
+      if (contentText.includes(kw)) {
+        keywordHits += 1;
+      }
+    }
+
+    if (rule.requireKeyword && keywordHits === 0) continue;
+    if (rule.agencies.length === 0 && keywordHits === 0) continue;
+
+    const score = (rule.agencies.length > 0 ? 2 : 0) + keywordHits * 5;
+    seen.add(filing.documentNumber);
+    scored.push({ filing, score });
+  }
+
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return b.filing.publicationDate.localeCompare(a.filing.publicationDate);
+  });
+
+  return scored.slice(0, 2).map((s) => s.filing);
 }
 
 function getCountdown(targetIso: string, today: Date): string | null {
@@ -28,8 +238,19 @@ function getCountdown(targetIso: string, today: Date): string | null {
 export const RolloutTimelineView: React.FC<RolloutTimelineViewProps> = ({
   milestones,
   today,
+  feed,
+  onNotify,
 }) => {
   const [hoveredFuel, setHoveredFuel] = useState<string | null>(null);
+
+  const matchedByMilestone = useMemo(() => {
+    const map = new Map<string, FederalFiling[]>();
+    if (!feed || feed.length === 0) return map;
+    for (const m of milestones) {
+      map.set(m.id, matchFilingsForMilestone(m, feed));
+    }
+    return map;
+  }, [milestones, feed]);
 
   const activeFuel =
     NATIONAL_QUEUE_DATA.breakdown.find((b) => b.label === hoveredFuel) ?? null;
@@ -82,6 +303,12 @@ export const RolloutTimelineView: React.FC<RolloutTimelineViewProps> = ({
                   ? '#2563EB'
                   : '#D97706';
 
+              const matchedNotices = matchedByMilestone.get(m.id) ?? [];
+              const showCalendarAction =
+                (m.status === 'upcoming' || m.status === 'active') &&
+                isExactCalendarDate(m.date);
+              const showEmailFerc = isFercCommentMilestone(m);
+
               return (
                 <motion.div
                   key={m.id}
@@ -113,11 +340,39 @@ export const RolloutTimelineView: React.FC<RolloutTimelineViewProps> = ({
                     )}
                   </div>
 
-                  <div className="md:col-span-6 space-y-1">
+                  <div className="md:col-span-6 space-y-1 min-w-0">
                     <h3 className="text-sm font-medium text-[#111315]">{m.title}</h3>
                     <p className="text-xs text-[#666A70] leading-relaxed">
                       {m.description}
                     </p>
+                    {matchedNotices.length > 0 && (
+                      <div className="pt-1.5 space-y-1">
+                        {matchedNotices.map((filing) => (
+                          <a
+                            key={filing.documentNumber}
+                            href={filing.htmlUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`${filing.agency} · FR ${filing.documentNumber}`}
+                            className="group flex items-baseline gap-1.5 text-[11.5px] text-[#575B61] hover:text-[#0F766E] transition-colors min-w-0"
+                          >
+                            <span className="font-mono-tabular text-[11px] text-[#8A8E94] group-hover:text-[#0F766E] shrink-0">
+                              {filing.publicationDate}
+                            </span>
+                            <span className="text-[#C7C4BC] shrink-0" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="truncate">{filing.title}</span>
+                            <span
+                              className="shrink-0 text-[11px] text-[#8A8E94] group-hover:text-[#0F766E]"
+                              aria-hidden="true"
+                            >
+                              ↗
+                            </span>
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="md:col-span-3 md:text-right text-xs text-[#666A70]">
@@ -125,6 +380,30 @@ export const RolloutTimelineView: React.FC<RolloutTimelineViewProps> = ({
                     <div className="font-mono-tabular text-[11px] text-[#8A8E94] mt-0.5">
                       {m.section}
                     </div>
+                    {(showCalendarAction || showEmailFerc) && (
+                      <div className="mt-2 flex items-center md:justify-end gap-3 text-[11.5px]">
+                        {showEmailFerc && (
+                          <a
+                            href={FERC_COMMENT_MAILTO}
+                            className="font-medium text-[#575B61] hover:text-[#111315] hover:underline transition-colors"
+                          >
+                            Email FERC
+                          </a>
+                        )}
+                        {showCalendarAction && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              downloadMilestoneIcs(m);
+                              onNotify?.('Saved calendar reminder', m.dateLabel);
+                            }}
+                            className="font-medium text-[#0F766E] hover:underline transition-colors cursor-pointer"
+                          >
+                            + Calendar
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               );

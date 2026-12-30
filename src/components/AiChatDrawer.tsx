@@ -2,7 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react';
 import { X, ArrowUp, ArrowUpRight, ExternalLink } from 'lucide-react';
 import { IMPACT_META, type ImpactType } from '../../shared/baajaCatalog';
-import { sendChat, type ChatApiResponse, type ChatMessageInput } from '../lib/api';
+import {
+  sendChat,
+  streamChat,
+  type ChatApiResponse,
+  type ChatMessageInput,
+} from '../lib/api';
 import { MOTION } from '../lib/motion';
 import { CopyButton, Kbd, StatusDot, TextShimmer } from './ui/Primitives';
 
@@ -24,6 +29,7 @@ interface UiMessage {
   matchedFilings?: ChatApiResponse['matchedFilings'];
   mode?: ChatApiResponse['mode'];
   model?: string;
+  streaming?: boolean;
 }
 
 const STARTER_PROMPTS = [
@@ -185,6 +191,13 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
   const [slashIndex, setSlashIndex] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
 
   const slashOpen = input.startsWith('/') && !input.includes(' ');
   const filteredSlash = useMemo(() => {
@@ -227,9 +240,13 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
   useEffect(() => {
     scrollRef.current?.scrollTo({
       top: scrollRef.current.scrollHeight,
-      behavior: 'smooth',
+      behavior: loading ? 'auto' : 'smooth',
     });
   }, [messages, loading]);
+
+  const handleStop = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   const ask = useCallback(
     async (question: string, baseHistory?: UiMessage[]) => {
@@ -237,46 +254,128 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
       if (!trimmed || loading) return;
 
       const history = baseHistory ?? messages;
+      const now = Date.now();
       const userMsg: UiMessage = {
-        id: `u-${Date.now()}`,
+        id: `u-${now}`,
         role: 'user',
         content: trimmed,
       };
+      const assistantId = `a-${now}`;
+      const placeholderAssistant: UiMessage = {
+        id: assistantId,
+        role: 'assistant',
+        content: '',
+        streaming: true,
+      };
 
       const nextHistory = [...history, userMsg];
-      setMessages(nextHistory);
+      setMessages([...nextHistory, placeholderAssistant]);
       setInput('');
       setLoading(true);
 
+      const apiMessages: ChatMessageInput[] = nextHistory.map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+      let receivedAnyToken = false;
+
       try {
-        const apiMessages: ChatMessageInput[] = nextHistory.map((m) => ({
-          role: m.role,
-          content: m.content,
-        }));
-        const res = await sendChat(apiMessages);
-        setMessages((prev) => [
-          ...prev,
+        await streamChat(
+          apiMessages,
           {
-            id: `a-${Date.now()}`,
-            role: 'assistant',
-            content: res.reply,
-            matchedProjects: res.matchedProjects,
-            matchedFilings: res.matchedFilings,
-            mode: res.mode,
-            model: res.model,
+            onMeta: (meta) => {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? {
+                        ...m,
+                        mode: meta.mode,
+                        model: meta.model,
+                        matchedProjects: meta.matchedProjects,
+                        matchedFilings: meta.matchedFilings,
+                      }
+                    : m
+                )
+              );
+            },
+            onToken: (delta) => {
+              receivedAnyToken = true;
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId ? { ...m, content: m.content + delta } : m
+                )
+              );
+            },
+            onDone: () => {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId ? { ...m, streaming: false } : m
+                )
+              );
+            },
           },
-        ]);
+          controller.signal
+        );
       } catch {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: `e-${Date.now()}`,
-            role: 'assistant',
-            content:
-              'Unable to reach the analyst API right now. Please try again in a moment.',
-          },
-        ]);
+        if (controller.signal.aborted) {
+          setMessages((prev) =>
+            receivedAnyToken
+              ? prev.map((m) =>
+                  m.id === assistantId ? { ...m, streaming: false } : m
+                )
+              : prev.filter((m) => m.id !== assistantId)
+          );
+        } else if (!receivedAnyToken) {
+          try {
+            const res = await sendChat(apiMessages);
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? {
+                      ...m,
+                      content: res.reply,
+                      matchedProjects: res.matchedProjects,
+                      matchedFilings: res.matchedFilings,
+                      mode: res.mode,
+                      model: res.model,
+                      streaming: false,
+                    }
+                  : m
+              )
+            );
+          } catch {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId
+                  ? {
+                      ...m,
+                      content:
+                        'Unable to reach the analyst API right now. Please try again in a moment.',
+                      streaming: false,
+                    }
+                  : m
+              )
+            );
+          }
+        } else {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId ? { ...m, streaming: false } : m
+            )
+          );
+        }
       } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId && m.streaming ? { ...m, streaming: false } : m
+          )
+        );
         setLoading(false);
       }
     },
@@ -329,6 +428,11 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
       void ask(input);
     }
   };
+
+  const activeStreamingMsg = useMemo(
+    () => messages.find((m) => m.streaming),
+    [messages]
+  );
 
   const followUpSuggestions = useMemo(() => {
     const lastAssistant = [...messages]
@@ -399,7 +503,9 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
                     <StatusDot status={loading ? 'syncing' : 'live'} />
                     <span className="truncate">
                       {loading
-                        ? 'Querying live catalog'
+                        ? activeStreamingMsg?.content
+                          ? 'Streaming live analysis'
+                          : 'Querying live catalog'
                         : `Grounded in ${projectCount} projects & filings`}
                     </span>
                   </div>
@@ -410,7 +516,11 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
                     <motion.button
                       whileTap={{ scale: 0.94 }}
                       transition={MOTION.snappy}
-                      onClick={() => setMessages([])}
+                      onClick={() => {
+                        abortRef.current?.abort();
+                        setLoading(false);
+                        setMessages([]);
+                      }}
                       title="New conversation"
                       className="px-2 py-1.5 rounded-lg text-[11px] font-medium text-[#666A70] hover:text-[#111315] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
                     >
@@ -500,6 +610,23 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
                         );
                       }
 
+                      if (msg.streaming && !msg.content) {
+                        return (
+                          <motion.div
+                            key={msg.id}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={MOTION.gentle}
+                            className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#FAFAF8] border border-[#ECEAE4] text-xs w-fit"
+                          >
+                            <StatusDot status="syncing" />
+                            <TextShimmer>
+                              Scanning projects, statutes &amp; Federal Register filings…
+                            </TextShimmer>
+                          </motion.div>
+                        );
+                      }
+
                       return (
                         <motion.div
                           key={msg.id}
@@ -518,25 +645,31 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
                             <div className="mt-3 pt-2.5 border-t border-[#ECEAE4] flex items-center justify-between gap-2">
                               <span className="font-mono-tabular text-[10.5px] text-[#8A8E94]">
                                 {msg.mode === 'llm' && msg.model
-                                  ? msg.model
+                                  ? msg.streaming
+                                    ? `${msg.model} · streaming`
+                                    : msg.model
+                                  : msg.streaming
+                                  ? 'Streaming grounded analysis'
                                   : 'Grounded dataset analysis'}
                               </span>
-                              <div className="flex items-center gap-1">
-                                <CopyButton
-                                  value={msg.content}
-                                  label="Copy"
-                                  onCopied={() => onNotify?.('Copied analyst brief')}
-                                />
-                                {isLastAssistant && !loading && (
-                                  <button
-                                    type="button"
-                                    onClick={handleRetryLast}
-                                    className="rounded-md px-1.5 py-1 text-[11px] font-medium text-[#666A70] hover:text-[#111315] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
-                                  >
-                                    Retry
-                                  </button>
-                                )}
-                              </div>
+                              {!msg.streaming && (
+                                <div className="flex items-center gap-1">
+                                  <CopyButton
+                                    value={msg.content}
+                                    label="Copy"
+                                    onCopied={() => onNotify?.('Copied analyst brief')}
+                                  />
+                                  {isLastAssistant && !loading && (
+                                    <button
+                                      type="button"
+                                      onClick={handleRetryLast}
+                                      className="rounded-md px-1.5 py-1 text-[11px] font-medium text-[#666A70] hover:text-[#111315] hover:bg-[#F3F2EE] transition-colors cursor-pointer"
+                                    >
+                                      Retry
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
 
@@ -620,21 +753,6 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
                         </motion.div>
                       );
                     })}
-
-                    {/* Shimmer Loading State */}
-                    {loading && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={MOTION.gentle}
-                        className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#FAFAF8] border border-[#ECEAE4] text-xs w-fit"
-                      >
-                        <StatusDot status="syncing" />
-                        <TextShimmer>
-                          Scanning projects, statutes &amp; Federal Register filings…
-                        </TextShimmer>
-                      </motion.div>
-                    )}
 
                     {/* Follow-up chips */}
                     {!loading && followUpSuggestions.length > 0 && (
@@ -724,16 +842,31 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
                       </span>
                     </div>
 
-                    <motion.button
-                      type="submit"
-                      whileTap={{ scale: 0.92 }}
-                      transition={MOTION.snappy}
-                      disabled={!input.trim() || loading}
-                      className="w-7 h-7 rounded-xl bg-[#111315] text-white flex items-center justify-center hover:bg-[#23272B] disabled:opacity-30 transition-opacity cursor-pointer shrink-0"
-                      aria-label="Send question"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </motion.button>
+                    {loading ? (
+                      <motion.button
+                        key="stop-btn"
+                        type="button"
+                        whileTap={{ scale: 0.94 }}
+                        transition={MOTION.snappy}
+                        onClick={handleStop}
+                        className="h-7 px-2.5 rounded-xl bg-[#111315] text-white text-[11px] font-medium hover:bg-[#23272B] transition-colors cursor-pointer shrink-0"
+                        aria-label="Stop generating"
+                      >
+                        Stop
+                      </motion.button>
+                    ) : (
+                      <motion.button
+                        key="send-btn"
+                        type="submit"
+                        whileTap={{ scale: 0.92 }}
+                        transition={MOTION.snappy}
+                        disabled={!input.trim()}
+                        className="w-7 h-7 rounded-xl bg-[#111315] text-white flex items-center justify-center hover:bg-[#23272B] disabled:opacity-30 transition-opacity cursor-pointer shrink-0"
+                        aria-label="Send question"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </motion.button>
+                    )}
                   </div>
                 </form>
               </div>

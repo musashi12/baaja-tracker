@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   Search,
@@ -25,15 +25,40 @@ import { MOTION } from './lib/motion';
 import { readUrlState, writeUrlState, type AppUrlState } from './lib/urlState';
 import { USProjectMap, type MapLayerMode } from './components/USProjectMap';
 import { ProjectDetailDrawer } from './components/ProjectDetailDrawer';
-import { FederalFeedView } from './components/FederalFeedView';
-import { RolloutTimelineView } from './components/RolloutTimelineView';
-import { SourcesModal } from './components/SourcesModal';
 import { StateSummaryPanel } from './components/StateSummaryPanel';
 import { ExportMenu } from './components/ExportMenu';
-import { StatutesView } from './components/StatutesView';
-import { PermitEstimatorView } from './components/PermitEstimatorView';
 import { AiChatDrawer } from './components/AiChatDrawer';
-import { CommandPalette } from './components/CommandPalette';
+
+const PermitEstimatorView = lazy(() =>
+  import('./components/PermitEstimatorView').then((m) => ({
+    default: m.PermitEstimatorView,
+  }))
+);
+const StatutesView = lazy(() =>
+  import('./components/StatutesView').then((m) => ({
+    default: m.StatutesView,
+  }))
+);
+const FederalFeedView = lazy(() =>
+  import('./components/FederalFeedView').then((m) => ({
+    default: m.FederalFeedView,
+  }))
+);
+const RolloutTimelineView = lazy(() =>
+  import('./components/RolloutTimelineView').then((m) => ({
+    default: m.RolloutTimelineView,
+  }))
+);
+const CommandPalette = lazy(() =>
+  import('./components/CommandPalette').then((m) => ({
+    default: m.CommandPalette,
+  }))
+);
+const SourcesModal = lazy(() =>
+  import('./components/SourcesModal').then((m) => ({
+    default: m.SourcesModal,
+  }))
+);
 import {
   AnimatedNumber,
   Kbd,
@@ -310,9 +335,9 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-white text-[#111315]">
-        {/* Slim Editorial Navigation Bar */}
-        <header className="sticky top-0 z-30 bg-white/88 backdrop-blur-md border-b border-[#EFECE6]">
-          <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
+        {/* Slim Editorial Navigation Bar (Responsive 2-row on mobile, 1-row on desktop) */}
+        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#EFECE6]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-8 h-12 md:h-14 flex items-center justify-between gap-4">
             {/* Brand */}
             <button
               type="button"
@@ -320,7 +345,7 @@ export default function App() {
                 setActiveTab('projects');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-2 font-serif-editorial text-lg font-semibold tracking-tight text-[#111315] cursor-pointer"
+              className="flex items-center gap-2 font-serif-editorial text-lg font-semibold tracking-tight text-[#111315] cursor-pointer shrink-0"
             >
               <span>BAAJA Tracker</span>
               <span className="hidden lg:inline-block font-mono-tabular text-[10.5px] font-normal text-[#8A8E94] px-1.5 py-0.5 rounded bg-[#F6F5F1] border border-[#EAE8E2]">
@@ -328,8 +353,11 @@ export default function App() {
               </span>
             </button>
 
-            {/* Gliding Underline Tabs */}
-            <nav className="flex items-center gap-4 sm:gap-6 h-full" aria-label="Views">
+            {/* Desktop Gliding Underline Tabs */}
+            <nav
+              className="hidden md:flex items-center gap-6 h-full"
+              aria-label="Views"
+            >
               {[
                 { id: 'projects' as const, label: 'Projects' },
                 { id: 'estimator' as const, label: 'Estimator' },
@@ -349,7 +377,7 @@ export default function App() {
                       setActiveTab(tab.id);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className={`relative h-full inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                    className={`relative h-full inline-flex items-center gap-1.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                       active
                         ? 'text-[#111315]'
                         : 'text-[#666A70] hover:text-[#111315]'
@@ -375,16 +403,16 @@ export default function App() {
             </nav>
 
             {/* Right Controls: ⌘K Trigger & Live Sync Status */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setPaletteOpen(true)}
-                className="hidden sm:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F8F8F6] border border-[#EAE8E2] hover:border-[#D4D1C9] hover:bg-white text-xs text-[#666A70] hover:text-[#111315] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#F8F8F6] border border-[#EAE8E2] hover:border-[#D4D1C9] hover:bg-white text-xs text-[#666A70] hover:text-[#111315] transition-colors cursor-pointer"
                 aria-label="Open command palette"
               >
                 <Search className="w-3.5 h-3.5 text-[#8A8E94]" />
-                <span className="hidden md:inline text-[11.5px]">Search or ask…</span>
-                <Kbd>⌘K</Kbd>
+                <span className="hidden lg:inline text-[11.5px]">Search or ask…</span>
+                <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
               </button>
 
               <button
@@ -402,6 +430,52 @@ export default function App() {
               </button>
             </div>
           </div>
+
+          {/* Mobile Scrollable Tab Rail */}
+          <nav
+            className="md:hidden border-t border-[#F3F1EC] overflow-x-auto no-scrollbar"
+            aria-label="Mobile views"
+          >
+            <div className="px-4 h-10 flex items-center gap-5 min-w-max">
+              {[
+                { id: 'projects' as const, label: 'Projects' },
+                { id: 'estimator' as const, label: 'Estimator' },
+                { id: 'statutes' as const, label: 'Statutes' },
+                {
+                  id: 'feed' as const,
+                  label: 'Federal Feed',
+                  count: data.feed.length > 0 ? data.feed.length : undefined,
+                },
+                { id: 'timeline' as const, label: 'Timeline' },
+              ].map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`relative h-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'text-[#111315]'
+                        : 'text-[#666A70] hover:text-[#111315]'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined && (
+                      <span className="font-mono-tabular text-[10.5px] text-[#8A8E94]">
+                        {tab.count}
+                      </span>
+                    )}
+                    {active && (
+                      <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#111315] rounded-full" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
         </header>
 
         {/* Main Content */}
@@ -777,43 +851,58 @@ export default function App() {
             </div>
           )}
 
-          {/* PERMIT & TIMELINE ESTIMATOR TAB */}
-          {activeTab === 'estimator' && (
-            <PermitEstimatorView
-              projects={data.projects}
-              onSelectProject={handleOpenProject}
-              onSelectStatute={handleSelectStatuteProjects}
-              onAskAi={handleAskAi}
-            />
-          )}
-
-          {/* BILL & STATUTES TAB */}
-          {activeTab === 'statutes' && (
-            <StatutesView
-              projects={data.projects}
-              onSelectStatuteProjects={handleSelectStatuteProjects}
-              onAskAiStatute={(citation, title) =>
-                handleAskAi(
-                  `Explain ${citation} (${title}) under BAAJA and which tracked projects it affects most.`
-                )
+          {/* SECONDARY VIEWS (CODE-SPLIT) */}
+          {activeTab !== 'projects' && (
+            <Suspense
+              fallback={
+                <div className="py-16 text-center text-xs text-[#8A8E94]">
+                  Loading view…
+                </div>
               }
-            />
-          )}
+            >
+              {activeTab === 'estimator' && (
+                <PermitEstimatorView
+                  projects={data.projects}
+                  onSelectProject={handleOpenProject}
+                  onSelectStatute={handleSelectStatuteProjects}
+                  onAskAi={handleAskAi}
+                />
+              )}
 
-          {/* LIVE FEDERAL FEED TAB */}
-          {activeTab === 'feed' && (
-            <FederalFeedView
-              feed={data.feed}
-              projects={data.projects}
-              sync={data.sync}
-              onSyncNow={handleSyncNow}
-              onSelectProject={(proj) => setSelectedProjectId(proj.id)}
-            />
-          )}
+              {activeTab === 'statutes' && (
+                <StatutesView
+                  projects={data.projects}
+                  congressActions={data.congressActions}
+                  onSelectStatuteProjects={handleSelectStatuteProjects}
+                  onAskAiStatute={(citation, title) =>
+                    handleAskAi(
+                      `Explain ${citation} (${title}) under BAAJA and which tracked projects it affects most.`
+                    )
+                  }
+                />
+              )}
 
-          {/* STATUTORY TIMELINE TAB */}
-          {activeTab === 'timeline' && (
-            <RolloutTimelineView milestones={data.milestones} today={today} />
+              {activeTab === 'feed' && (
+                <FederalFeedView
+                  feed={data.feed}
+                  projects={data.projects}
+                  sync={data.sync}
+                  onSyncNow={handleSyncNow}
+                  onSelectProject={(proj) => setSelectedProjectId(proj.id)}
+                />
+              )}
+
+              {activeTab === 'timeline' && (
+                <RolloutTimelineView
+                  milestones={data.milestones}
+                  today={today}
+                  feed={data.feed}
+                  onNotify={(title, detail) =>
+                    pushToast({ title, detail, tone: 'success' })
+                  }
+                />
+              )}
+            </Suspense>
           )}
         </main>
 
@@ -838,30 +927,34 @@ export default function App() {
           </div>
         </footer>
 
-        {/* Global Command Palette (⌘K) */}
-        <CommandPalette
-          open={paletteOpen}
-          onClose={() => setPaletteOpen(false)}
-          projects={data.projects}
-          onSelectProject={handleOpenProject}
-          onSelectState={(code) => {
-            setActiveTab('projects');
-            setSelectedState(code);
-          }}
-          onSelectStatute={handleSelectStatuteProjects}
-          onSwitchTab={(tab) => {
-            setActiveTab(tab);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onToggleEiaMap={() => {
-            setActiveTab('projects');
-            setMapLayer((prev) => (prev === 'projects' ? 'eia-res' : 'projects'));
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onAskAi={handleAskAi}
-          onSyncNow={handleSyncNow}
-          onOpenSources={() => setSourcesOpen(true)}
-        />
+        {/* Global Command Palette (⌘K, Lazy-Loaded) */}
+        {paletteOpen && (
+          <Suspense fallback={null}>
+            <CommandPalette
+              open={paletteOpen}
+              onClose={() => setPaletteOpen(false)}
+              projects={data.projects}
+              onSelectProject={handleOpenProject}
+              onSelectState={(code) => {
+                setActiveTab('projects');
+                setSelectedState(code);
+              }}
+              onSelectStatute={handleSelectStatuteProjects}
+              onSwitchTab={(tab) => {
+                setActiveTab(tab);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onToggleEiaMap={() => {
+                setActiveTab('projects');
+                setMapLayer((prev) => (prev === 'projects' ? 'eia-res' : 'projects'));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onAskAi={handleAskAi}
+              onSyncNow={handleSyncNow}
+              onOpenSources={() => setSourcesOpen(true)}
+            />
+          </Suspense>
+        )}
 
         {/* AI Data Analyst Drawer (⌘J) */}
         <AiChatDrawer
@@ -891,14 +984,18 @@ export default function App() {
           apiBase={API_BASE}
         />
 
-        {/* Sources Dialog */}
-        <SourcesModal
-          isOpen={sourcesOpen}
-          projectCount={data.projects.length}
-          stateCount={stateCount}
-          sync={data.sync}
-          onClose={() => setSourcesOpen(false)}
-        />
+        {/* Sources Dialog (Lazy-Loaded) */}
+        {sourcesOpen && (
+          <Suspense fallback={null}>
+            <SourcesModal
+              isOpen={sourcesOpen}
+              projectCount={data.projects.length}
+              stateCount={stateCount}
+              sync={data.sync}
+              onClose={() => setSourcesOpen(false)}
+            />
+          </Suspense>
+        )}
 
         {/* Editorial Toast Stack */}
         <ToastStack toasts={toasts} />

@@ -37,6 +37,20 @@ export interface ChatResponse {
   }[];
 }
 
+export interface ChatStreamMeta {
+  mode: 'llm' | 'grounded';
+  model?: string;
+  matchedProjects: ChatResponse['matchedProjects'];
+  matchedFilings: ChatResponse['matchedFilings'];
+}
+
+export interface ChatStreamCallbacks {
+  onMeta: (meta: ChatStreamMeta) => void;
+  onToken: (delta: string) => void;
+  onDone: () => void;
+  signal?: AbortSignal;
+}
+
 const STATE_NAMES: Record<string, string> = {
   AL: 'alabama', AK: 'alaska', AZ: 'arizona', AR: 'arkansas', CA: 'california',
   CO: 'colorado', CT: 'connecticut', DE: 'delaware', DC: 'district of columbia',
@@ -306,20 +320,20 @@ function buildGroundedReply(
   };
 }
 
-async function tryExternalLlm(
-  messages: ChatMessage[],
+interface LlmPreparedRequest {
+  endpoint: string;
+  headers: Record<string, string>;
+  candidateModels: string[];
+  systemPrompt: string;
+  apiMessages: { role: 'system' | 'user' | 'assistant'; content: string }[];
+}
+
+function buildSystemPrompt(
+  ctx: ReturnType<typeof findRelevantContext>,
   projects: EnrichedProject[],
-  feed: FederalFiling[],
   sync: SyncStatus,
   extra?: ExtraChatContext
-): Promise<{ reply: string; model: string } | null> {
-  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
-  const openAiKey = process.env.OPENAI_API_KEY?.trim();
-  if (!openRouterKey && !openAiKey) return null;
-
-  const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
-  const ctx = findRelevantContext(lastUser, projects, feed);
-
+): string {
   const compactProjects = (ctx.topProjects.length > 0 ? ctx.topProjects : projects.slice(0, 10))
     .map(
       (p) =>
@@ -357,7 +371,7 @@ async function tryExternalLlm(
     .map((a) => `- ${a.actionDate}: ${a.text}`)
     .join('\n');
 
-  const systemPrompt = `You are a concise, scrupulously accurate infrastructure policy analyst for the BAAJA Project Tracker.
+  return `You are a concise, scrupulously accurate infrastructure policy analyst for the BAAJA Project Tracker.
 Ground every answer strictly in the verified facts below (Public Law 119-155, enacted Dec 3, 2026). Do not invent projects, numbers, or dates, and never cite stale pre-2026 training-memory statistics (like 2023 electricity prices) if live EIA data is not provided below—state clearly if a live feed is still syncing. Keep replies crisp (under 180 words unless asked for detail) and cite exact sections (e.g. Div. B §2107, Div. A Title IV §1401).
 
 NATIONAL STATS:
@@ -373,7 +387,20 @@ ${compactDeadlines}
 ${relevantRates ? `\nLIVE EIA STATE ELECTRICITY RATES:\n${relevantRates}\n` : ''}${recentCourtCases ? `\nLIVE FEDERAL COURT CASES (COURTLISTENER):\n${recentCourtCases}\n` : ''}${recentCongress ? `\nOFFICIAL CONGRESS.GOV H.R. 2347 ACTIONS:\n${recentCongress}\n` : ''}
 MOST RELEVANT PROJECTS FOR THIS QUERY:
 ${compactProjects}`;
+}
 
+function prepareLlmRequest(
+  messages: ChatMessage[],
+  ctx: ReturnType<typeof findRelevantContext>,
+  projects: EnrichedProject[],
+  sync: SyncStatus,
+  extra?: ExtraChatContext
+): LlmPreparedRequest | null {
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim();
+  const openAiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!openRouterKey && !openAiKey) return null;
+
+  const systemPrompt = buildSystemPrompt(ctx, projects, sync, extra);
   const endpoint = openRouterKey
     ? 'https://openrouter.ai/api/v1/chat/completions'
     : 'https://api.openai.com/api/v1/chat/completions';
@@ -387,30 +414,68 @@ ${compactProjects}`;
       )
     : [process.env.OPENAI_MODEL?.trim() || 'gpt-4o-mini'];
 
-  for (const model of candidateModels) {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${openRouterKey || openAiKey}`,
+    ...(openRouterKey
+      ? {
+          'HTTP-Referer': 'https://baaja-tracker-web.onrender.com',
+          'X-Title': 'BAAJA Tracker',
+        }
+      : {}),
+  };
+
+  return {
+    endpoint,
+    headers,
+    candidateModels,
+    systemPrompt,
+    apiMessages: [
+      { role: 'system', content: systemPrompt },
+      ...messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+    ],
+  };
+}
+
+function buildMatchedSources(ctx: ReturnType<typeof findRelevantContext>) {
+  return {
+    matchedProjects: ctx.topProjects.slice(0, 4).map((p) => ({
+      id: p.id,
+      name: p.name,
+      states: p.states,
+      impactType: p.impactType,
+    })),
+    matchedFilings: ctx.topFilings.slice(0, 3).map((f) => ({
+      documentNumber: f.documentNumber,
+      title: f.title,
+      publicationDate: f.publicationDate,
+      htmlUrl: f.htmlUrl,
+    })),
+  };
+}
+
+async function tryExternalLlm(
+  messages: ChatMessage[],
+  ctx: ReturnType<typeof findRelevantContext>,
+  projects: EnrichedProject[],
+  sync: SyncStatus,
+  extra?: ExtraChatContext
+): Promise<{ reply: string; model: string } | null> {
+  const prepared = prepareLlmRequest(messages, ctx, projects, sync, extra);
+  if (!prepared) return null;
+
+  for (const model of prepared.candidateModels) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 16_000);
     try {
-      const res = await fetch(endpoint, {
+      const res = await fetch(prepared.endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${openRouterKey || openAiKey}`,
-          ...(openRouterKey
-            ? {
-                'HTTP-Referer': 'https://baaja-tracker-web.onrender.com',
-                'X-Title': 'BAAJA Tracker',
-              }
-            : {}),
-        },
+        headers: prepared.headers,
         body: JSON.stringify({
           model,
           temperature: 0.2,
           max_tokens: 450,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
-          ],
+          messages: prepared.apiMessages,
         }),
         signal: controller.signal,
       });
@@ -435,6 +500,198 @@ ${compactProjects}`;
   return null;
 }
 
+function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
+  if (!signal) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+  if (signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function chunkTextForStream(text: string): string[] {
+  const tokens = text.match(/\S+\s*|\s+/g);
+  if (!tokens || tokens.length === 0) return text ? [text] : [];
+  const chunks: string[] = [];
+  for (let i = 0; i < tokens.length; i += 2) {
+    chunks.push(tokens.slice(i, i + 2).join(''));
+  }
+  return chunks;
+}
+
+export async function streamChatQuery(
+  messages: ChatMessage[],
+  projects: EnrichedProject[],
+  feed: FederalFiling[],
+  sync: SyncStatus,
+  extra: ExtraChatContext | undefined,
+  callbacks: ChatStreamCallbacks
+): Promise<void> {
+  if (callbacks.signal?.aborted) return;
+
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content?.trim() ?? '';
+  const ctx = findRelevantContext(lastUser, projects, feed);
+  const { matchedProjects, matchedFilings } = buildMatchedSources(ctx);
+
+  const prepared = prepareLlmRequest(messages, ctx, projects, sync, extra);
+  if (prepared) {
+    for (const model of prepared.candidateModels) {
+      if (callbacks.signal?.aborted) return;
+
+      const controller = new AbortController();
+      const onExternalAbort = () => controller.abort();
+      callbacks.signal?.addEventListener('abort', onExternalAbort, { once: true });
+      let connectTimeout: ReturnType<typeof setTimeout> | null = setTimeout(
+        () => controller.abort(),
+        18_000
+      );
+      let emittedTokens = false;
+
+      try {
+        const res = await fetch(prepared.endpoint, {
+          method: 'POST',
+          headers: prepared.headers,
+          body: JSON.stringify({
+            model,
+            temperature: 0.2,
+            max_tokens: 450,
+            stream: true,
+            messages: prepared.apiMessages,
+          }),
+          signal: controller.signal,
+        });
+
+        if (connectTimeout) {
+          clearTimeout(connectTimeout);
+          connectTimeout = null;
+        }
+
+        if (!res.ok || !res.body) {
+          const errBody = await res.text().catch(() => '');
+          console.warn(
+            `[chat:stream] LLM ${model} HTTP ${res.status}: ${errBody.slice(0, 200)}`
+          );
+          continue;
+        }
+
+        callbacks.onMeta({
+          mode: 'llm',
+          model,
+          matchedProjects,
+          matchedFilings,
+        });
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let lineBuffer = '';
+        let finishedStream = false;
+
+        const processLine = (rawLine: string) => {
+          const line = rawLine.trimEnd();
+          if (!line || line.startsWith(':') || !line.startsWith('data:')) return;
+          const payload = line.slice(5).trim();
+          if (payload === '[DONE]') {
+            finishedStream = true;
+            return;
+          }
+          try {
+            const parsed = JSON.parse(payload) as {
+              choices?: { delta?: { content?: string } }[];
+            };
+            const delta = parsed.choices?.[0]?.delta?.content;
+            if (typeof delta === 'string' && delta.length > 0) {
+              emittedTokens = true;
+              callbacks.onToken(delta);
+            }
+          } catch {
+            // Ignore malformed or partial keepalive JSON frames
+          }
+        };
+
+        try {
+          while (!finishedStream) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (callbacks.signal?.aborted) break;
+
+            lineBuffer += decoder.decode(value, { stream: true });
+            const lines = lineBuffer.split('\n');
+            lineBuffer = lines.pop() ?? '';
+
+            for (const line of lines) {
+              processLine(line);
+              if (finishedStream || callbacks.signal?.aborted) break;
+            }
+          }
+
+          if (!finishedStream && !callbacks.signal?.aborted) {
+            lineBuffer += decoder.decode();
+            if (lineBuffer.trim()) {
+              for (const line of lineBuffer.split('\n')) {
+                processLine(line);
+              }
+            }
+          }
+        } finally {
+          reader.releaseLock();
+        }
+
+        if (callbacks.signal?.aborted) return;
+
+        if (emittedTokens) {
+          callbacks.onDone();
+          return;
+        }
+
+        console.warn(`[chat:stream] LLM ${model} returned empty stream; trying fallback`);
+      } catch (err) {
+        if (callbacks.signal?.aborted) return;
+        console.warn(
+          `[chat:stream] LLM ${model} failed: ${err instanceof Error ? err.message : String(err)}`
+        );
+        if (emittedTokens) {
+          callbacks.onDone();
+          return;
+        }
+      } finally {
+        if (connectTimeout) clearTimeout(connectTimeout);
+        callbacks.signal?.removeEventListener('abort', onExternalAbort);
+      }
+    }
+  }
+
+  if (callbacks.signal?.aborted) return;
+
+  const grounded = buildGroundedReply(lastUser, projects, feed, sync, extra);
+  callbacks.onMeta({
+    mode: 'grounded',
+    matchedProjects: grounded.matchedProjects,
+    matchedFilings: grounded.matchedFilings,
+  });
+
+  const chunks = chunkTextForStream(grounded.reply);
+  for (let i = 0; i < chunks.length; i += 1) {
+    if (callbacks.signal?.aborted) return;
+    callbacks.onToken(chunks[i]);
+    if (i < chunks.length - 1) {
+      await sleepWithAbort(12, callbacks.signal);
+    }
+  }
+
+  if (!callbacks.signal?.aborted) {
+    callbacks.onDone();
+  }
+}
+
 export async function handleChatQuery(
   messages: ChatMessage[],
   projects: EnrichedProject[],
@@ -445,18 +702,13 @@ export async function handleChatQuery(
   const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content?.trim() ?? '';
   const ctx = findRelevantContext(lastUser, projects, feed);
 
-  const llm = await tryExternalLlm(messages, projects, feed, sync, extra);
+  const llm = await tryExternalLlm(messages, ctx, projects, sync, extra);
   if (llm) {
     return {
       reply: llm.reply,
       mode: 'llm',
       model: llm.model,
-      matchedProjects: ctx.topProjects.slice(0, 4).map((p) => ({
-        id: p.id, name: p.name, states: p.states, impactType: p.impactType,
-      })),
-      matchedFilings: ctx.topFilings.slice(0, 3).map((f) => ({
-        documentNumber: f.documentNumber, title: f.title, publicationDate: f.publicationDate, htmlUrl: f.htmlUrl,
-      })),
+      ...buildMatchedSources(ctx),
     };
   }
 

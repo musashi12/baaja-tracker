@@ -3,6 +3,7 @@ import { ArrowRight, Search, X } from 'lucide-react';
 import {
   LAW_METADATA,
   STATUTES,
+  type CongressActionItem,
   type EnrichedProject,
   type StatuteRef,
 } from '../../shared/baajaCatalog';
@@ -11,6 +12,7 @@ interface StatutesViewProps {
   projects: EnrichedProject[];
   onSelectStatuteProjects: (statuteCitation: string) => void;
   onAskAiStatute?: (citation: string, title: string) => void;
+  congressActions?: CongressActionItem[];
 }
 
 interface DivisionGroup {
@@ -24,8 +26,10 @@ export const StatutesView: React.FC<StatutesViewProps> = ({
   projects,
   onSelectStatuteProjects,
   onAskAiStatute,
+  congressActions,
 }) => {
   const [query, setQuery] = useState('');
+  const [recordExpanded, setRecordExpanded] = useState(false);
 
   const { groups, projectCountByStatuteId, totalStatutes } = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -214,6 +218,75 @@ export const StatutesView: React.FC<StatutesViewProps> = ({
             </div>
           </section>
         ))
+      )}
+
+      {/* Official Congress.gov Legislative Record */}
+      {congressActions && congressActions.length > 0 && (
+        <section className="pt-8 border-t border-[#EFECE6] space-y-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <h3 className="font-serif-editorial text-xl font-medium text-[#111315]">
+                Official Legislative Record ({LAW_METADATA.billNumber} · P.L. 119-155)
+              </h3>
+              <p className="text-xs text-[#666A70] mt-1">
+                Legislative Record · Congress.gov
+              </p>
+            </div>
+
+            <div className="flex items-center gap-4 text-xs">
+              <span className="font-mono-tabular text-[#8A8E94]">
+                {congressActions.length}{' '}
+                {congressActions.length === 1 ? 'official action' : 'official actions'}
+              </span>
+              <button
+                type="button"
+                aria-expanded={recordExpanded}
+                onClick={() => setRecordExpanded((prev) => !prev)}
+                className="font-medium text-[#0F766E] hover:underline transition-colors cursor-pointer"
+              >
+                {recordExpanded ? 'Hide actions' : 'Show actions'}
+              </button>
+            </div>
+          </div>
+
+          {recordExpanded && (
+            <div className="divide-y divide-[#EFECE6] border-t border-b border-[#EFECE6]">
+              {congressActions.map((action, idx) => (
+                <div
+                  key={`${action.actionDate}-${idx}`}
+                  className="py-3.5 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-baseline hover:bg-[#FAFAF8] px-3 -mx-3 rounded-xl transition-colors"
+                >
+                  <div className="md:col-span-3 flex items-center gap-2">
+                    <span className="font-mono-tabular text-xs font-medium text-[#111315]">
+                      {action.actionDate}
+                    </span>
+                    {action.chamber && (
+                      <span className="px-1.5 py-0.5 rounded bg-[#F8F8F6] border border-[#EFECE6] font-mono-tabular text-[10.5px] text-[#575B61]">
+                        {action.chamber}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="md:col-span-7 text-xs text-[#111315] leading-relaxed">
+                    {action.text}
+                  </p>
+
+                  <div className="md:col-span-2 md:text-right">
+                    <a
+                      href={action.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#575B61] hover:text-[#0F766E] transition-colors whitespace-nowrap"
+                    >
+                      <span>Congress.gov</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

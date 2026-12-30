@@ -38,20 +38,29 @@ export async function fetchEiaStateRates(): Promise<EiaSyncResult> {
     };
   }
 
+  const now = new Date();
+  const startDate = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 10, 1)
+  );
+  const startPeriod = `${startDate.getUTCFullYear()}-${String(
+    startDate.getUTCMonth() + 1
+  ).padStart(2, '0')}`;
+
   const qs = new URLSearchParams();
   qs.set('api_key', apiKey);
   qs.set('frequency', 'monthly');
+  qs.set('start', startPeriod);
   qs.append('data[0]', 'price');
   qs.append('facets[sectorid][]', 'RES');
   qs.append('facets[sectorid][]', 'IND');
   qs.append('facets[sectorid][]', 'ALL');
   qs.append('sort[0][column]', 'period');
   qs.append('sort[0][direction]', 'desc');
-  qs.set('length', '400');
+  qs.set('length', '250');
 
   const url = `https://api.eia.gov/v2/electricity/retail-sales/data/?${qs.toString()}`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 14_000);
+  const timeout = setTimeout(() => controller.abort(), 28_000);
 
   try {
     const res = await fetch(url, {

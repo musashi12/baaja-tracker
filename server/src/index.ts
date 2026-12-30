@@ -15,7 +15,7 @@ import {
   type SyncCacheFile,
 } from './federalRegister.js';
 import { createExportsRouter } from './routes/exports.js';
-import { handleChatQuery, type ChatMessage } from './chat.js';
+import { handleChatQuery, streamChatQuery, type ChatMessage } from './chat.js';
 
 const PORT = Number(process.env.PORT || 3001);
 const SYNC_INTERVAL_MS = Number(process.env.SYNC_INTERVAL_MS || 6 * 60 * 60 * 1000); // 6 hours
@@ -178,9 +178,12 @@ app.use(
   })
 );
 
-app.post('/api/chat', async (req, res) => {
-  const rawMessages = Array.isArray(req.body?.messages) ? req.body.messages : [];
-  const messages: ChatMessage[] = rawMessages
+function parseChatMessages(body: unknown): ChatMessage[] {
+  const rawMessages =
+    body && typeof body === 'object' && Array.isArray((body as { messages?: unknown }).messages)
+      ? (body as { messages: unknown[] }).messages
+      : [];
+  return rawMessages
     .filter(
       (m: unknown): m is ChatMessage =>
         Boolean(m) &&
@@ -190,6 +193,10 @@ app.post('/api/chat', async (req, res) => {
         (m as ChatMessage).content.trim().length > 0
     )
     .slice(-12);
+}
+
+app.post('/api/chat', async (req, res) => {
+  const messages = parseChatMessages(req.body);
 
   if (messages.length === 0) {
     res.status(400).json({ error: 'Provide at least one message.' });
@@ -213,6 +220,64 @@ app.post('/api/chat', async (req, res) => {
     res.status(500).json({
       error: err instanceof Error ? err.message : 'Chat query failed',
     });
+  }
+});
+
+app.post('/api/chat/stream', async (req, res) => {
+  const messages = parseChatMessages(req.body);
+
+  if (messages.length === 0) {
+    res.status(400).json({ error: 'Provide at least one message.' });
+    return;
+  }
+
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  const abortController = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
+  });
+
+  const sendEvent = (event: string, data: unknown) => {
+    if (res.writableEnded || abortController.signal.aborted) return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+
+  try {
+    await streamChatQuery(
+      messages,
+      getEnrichedProjects(),
+      cache.feed,
+      getSyncStatus(),
+      {
+        stateRates: cache.stateRates,
+        courtCases: cache.courtCases,
+        congressActions: cache.congressActions,
+      },
+      {
+        onMeta: (meta) => sendEvent('meta', meta),
+        onToken: (delta) => sendEvent('token', { delta }),
+        onDone: () => sendEvent('done', {}),
+        signal: abortController.signal,
+      }
+    );
+  } catch (err) {
+    if (!abortController.signal.aborted) {
+      sendEvent('error', {
+        error: err instanceof Error ? err.message : 'Chat stream failed',
+      });
+    }
+  } finally {
+    if (!res.writableEnded) {
+      res.end();
+    }
   }
 });
 
