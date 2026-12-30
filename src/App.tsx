@@ -18,6 +18,11 @@ import {
   type EnrichedProject,
   type ImpactType,
 } from '../shared/baajaCatalog';
+import {
+  aggregateEconomics,
+  formatBillionsRange,
+  getProjectEconomics,
+} from '../shared/baajaEconomics';
 import { STATE_CODE_TO_NAME } from './data/usStates';
 import { EIA_BASELINE_STATE_RATES } from './data/eiaBaselineRates';
 import { API_BASE, fetchDashboard, getFallbackDashboard, triggerSync } from './lib/api';
@@ -69,7 +74,7 @@ import {
 } from './components/ui/Primitives';
 
 type TabId = AppUrlState['tab'];
-type SortColumn = 'name' | 'states' | 'sector' | 'impact' | 'filing';
+type SortColumn = 'name' | 'states' | 'sector' | 'impact' | 'value' | 'filing';
 type SortDir = 'asc' | 'desc';
 
 function formatRelativeSync(iso: string | null): string {
@@ -254,6 +259,13 @@ export default function App() {
           return IMPACT_META[a.impactType].shortLabel.localeCompare(
             IMPACT_META[b.impactType].shortLabel
           ) * dir;
+        case 'value': {
+          const ea = getProjectEconomics(a);
+          const eb = getProjectEconomics(b);
+          const va = (ea.capexLowB + ea.capexHighB) / 2;
+          const vb = (eb.capexLowB + eb.capexHighB) / 2;
+          return (va - vb) * dir;
+        }
         case 'filing': {
           const da = a.liveFilings[0]?.publicationDate ?? '';
           const db = b.liveFilings[0]?.publicationDate ?? '';
@@ -267,7 +279,7 @@ export default function App() {
   const toggleSort = (col: SortColumn) => {
     if (sortCol !== col) {
       setSortCol(col);
-      setSortDir(col === 'filing' ? 'desc' : 'asc');
+      setSortDir(col === 'filing' || col === 'value' ? 'desc' : 'asc');
     } else if (sortDir === 'asc') {
       setSortDir('desc');
     } else {
@@ -314,6 +326,16 @@ export default function App() {
     if (!selectedState) return [];
     return data.projects.filter((p) => p.states.includes(selectedState));
   }, [data.projects, selectedState]);
+
+  const portfolioEconomics = useMemo(
+    () => aggregateEconomics(data.projects),
+    [data.projects]
+  );
+
+  const filteredEconomics = useMemo(
+    () => aggregateEconomics(filteredProjects),
+    [filteredProjects]
+  );
 
   const syncDotStatus = data.sync.isSyncing
     ? 'syncing'
@@ -506,22 +528,26 @@ export default function App() {
                   </div>
                 </div>
                 <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
-                  <div className="text-2xl font-semibold text-[#111315] tracking-tight">
-                    <AnimatedNumber value={data.queue.totalGW} />{' '}
-                    <span className="font-mono-tabular text-base font-medium text-[#575B61]">
-                      GW
-                    </span>
+                  <div className="font-mono-tabular text-2xl font-semibold text-[#111315] tracking-tight">
+                    {formatBillionsRange(
+                      portfolioEconomics.capexLowB,
+                      portfolioEconomics.capexHighB
+                    )}
                   </div>
                   <div className="text-xs text-[#666A70] mt-0.5">
-                    U.S. interconnection queue
+                    Tracked CapEx ({portfolioEconomics.reportedCount}/
+                    {portfolioEconomics.totalCount} reported)
                   </div>
                 </div>
                 <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
                   <div className="font-mono-tabular text-2xl font-semibold text-[#0F766E] tracking-tight">
-                    150 days
+                    {formatBillionsRange(
+                      portfolioEconomics.baajaValueLowB,
+                      portfolioEconomics.baajaValueHighB
+                    )}
                   </div>
                   <div className="text-xs text-[#666A70] mt-0.5">
-                    Title V litigation cap
+                    Est. BAAJA value · 150d cap
                   </div>
                 </div>
                 <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
@@ -669,7 +695,7 @@ export default function App() {
               {/* Sortable Editorial Project Table */}
               <section className="pt-2 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-baseline gap-2.5">
+                  <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                     <h2 className="font-serif-editorial text-xl font-medium text-[#111315]">
                       Tracked Projects
                     </h2>
@@ -677,6 +703,16 @@ export default function App() {
                       <AnimatedNumber value={filteredProjects.length} /> of{' '}
                       {data.projects.length}
                     </span>
+                    {filteredProjects.length > 0 && (
+                      <span className="font-mono-tabular text-xs text-[#666A70]">
+                        ·{' '}
+                        {formatBillionsRange(
+                          filteredEconomics.capexLowB,
+                          filteredEconomics.capexHighB
+                        )}{' '}
+                        CapEx
+                      </span>
+                    )}
                   </div>
                   <ExportMenu
                     apiBase={API_BASE}
@@ -754,6 +790,16 @@ export default function App() {
                               {renderSortIcon('impact')}
                             </button>
                           </th>
+                          <th className="py-3 px-3 font-medium text-right hidden lg:table-cell">
+                            <button
+                              type="button"
+                              onClick={() => toggleSort('value')}
+                              className="group/th inline-flex items-center gap-1 ml-auto hover:text-[#111315] transition-colors cursor-pointer"
+                            >
+                              <span>Est. CapEx / Value</span>
+                              {renderSortIcon('value')}
+                            </button>
+                          </th>
                           <th className="py-3 pl-3 font-medium text-right hidden sm:table-cell">
                             <button
                               type="button"
@@ -770,6 +816,7 @@ export default function App() {
                         {filteredProjects.map((project) => {
                           const impact = IMPACT_META[project.impactType];
                           const latestFiling = project.liveFilings[0];
+                          const econ = getProjectEconomics(project);
 
                           return (
                             <tr
@@ -817,6 +864,20 @@ export default function App() {
                                 <p className="text-xs text-[#666A70] mt-0.5 leading-relaxed">
                                   {project.impactSummary}
                                 </p>
+                              </td>
+
+                              <td className="py-4 px-3 align-top text-right whitespace-nowrap hidden lg:table-cell">
+                                <div className="font-mono-tabular text-xs font-medium text-[#111315]">
+                                  {formatBillionsRange(econ.capexLowB, econ.capexHighB)}
+                                </div>
+                                <div className="font-mono-tabular text-[11px] text-[#0F766E] mt-0.5">
+                                  {econ.baajaValueHighB > 0
+                                    ? `+${formatBillionsRange(
+                                        econ.baajaValueLowB,
+                                        econ.baajaValueHighB
+                                      )}`
+                                    : 'Baseline'}
+                                </div>
                               </td>
 
                               <td className="py-4 pl-3 align-top text-right whitespace-nowrap hidden sm:table-cell">

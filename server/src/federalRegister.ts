@@ -4,7 +4,10 @@ import {
   PROJECTS_CATALOG,
   type CongressActionItem,
   type CourtCaseItem,
+  type Fast41ProjectSync,
+  type FederalAwardItem,
   type FederalFiling,
+  type ProjectRecord,
   type SourceHealth,
   type StateElectricityMetric,
   type SyncStatus,
@@ -12,6 +15,8 @@ import {
 import { fetchEiaStateRates } from './sources/eia.js';
 import { fetchCourtListenerCases } from './sources/courtListener.js';
 import { fetchCongressActions } from './sources/congress.js';
+import { fetchFast41Projects } from './sources/fast41.js';
+import { fetchUsaSpendingAwards } from './sources/usaSpending.js';
 
 const CACHE_PATH = path.resolve(process.cwd(), 'server/data/sync-cache.json');
 const FR_BASE = 'https://www.federalregister.gov/api/v1/documents.json';
@@ -31,12 +36,169 @@ export interface SyncCacheFile {
   source: string;
   feed: FederalFiling[];
   projectFilings: Record<string, FederalFiling[]>;
+  fast41ByProject?: Record<string, Fast41ProjectSync>;
+  awardsByProject?: Record<string, FederalAwardItem[]>;
   stateRates?: Record<string, StateElectricityMetric>;
   eiaLatestPeriod?: string | null;
   courtCases?: CourtCaseItem[];
   projectCases?: Record<string, CourtCaseItem[]>;
   congressActions?: CongressActionItem[];
   sources?: SourceHealth;
+}
+
+const GENERIC_QUOTED_PHRASES = new Set([
+  'environmental impact statement',
+  'environmental impact statements',
+  'record of decision',
+  'notice of availability',
+  'environmental assessment',
+  'construction permit',
+  'finding of no significant impact',
+  'section 404',
+  'nationwide permit',
+]);
+
+const GENERIC_PROJECT_TOKENS = new Set([
+  'and', 'the', 'for', 'of', 'to', 'in', 'at', 'by', 'on', 'or', 'from', 'with',
+  'project', 'projects', 'energy', 'power', 'clean', 'grid', 'transmission',
+  'line', 'lines', 'wind', 'solar', 'offshore', 'onshore', 'geothermal',
+  'lithium', 'copper', 'gold', 'nickel', 'cobalt', 'antimony', 'graphite',
+  'mineral', 'minerals', 'critical', 'rare', 'earth', 'mine', 'mining',
+  'nuclear', 'reactor', 'reactors', 'lng', 'gas', 'natural', 'pipeline',
+  'expansion', 'expansions', 'phase', 'unit', 'units', 'station', 'center',
+  'storage', 'hydro', 'pumped', 'corridor', 'campus', 'cluster', 'portfolio',
+  'program', 'tunnel', 'reservoir', 'intertie', 'connector', 'system',
+  'restart', 'commercial', 'deposit', 'district', 'resiliency', 'link',
+  'rail', 'water', 'facility', 'plant', 'terminal', 'hub', 'express',
+  'crossing', 'north', 'south', 'east', 'west', 'central', 'midatlantic',
+  'southeast', 'southwest', 'northern', 'southern', 'western', 'eastern',
+  'new', 'valley', 'creek', 'ridge', 'mountain', 'pass', 'river', 'island',
+  'bay', 'lake', 'shores', 'atlantic', 'coastal', 'virginia', 'alaska',
+  'nevada', 'arkansas', 'texas', 'ohio', 'louisiana', 'montana', 'california',
+  'arizona', 'idaho', 'utah', 'wyoming', 'minnesota', 'michigan', 'tennessee',
+  'pennsylvania', 'iowa', 'washington', 'oregon', 'georgia', 'alabama',
+  'mississippi', 'carolina', 'york', 'jersey', 'smr', 'smrs', 'hvdc', 'ac',
+  'kv', 'mw', 'gw', 'dle', 'egs', 'ai', 'ferc', 'nrc', 'blm', 'boem', 'usfs',
+  'usace', 'doe', 'epa', 'dot', 'usbr', 'pjm', 'miso', 'ercot', 'fast', 'tva',
+  'aep', 'pioneer', 'trains', 'base', 'load', 'federal', 'national', 'united',
+  'states', 'state', 'american', 'america',
+]);
+
+function escapeRegExp(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesBoundaryPhrase(haystack: string, phrase: string): boolean {
+  const clean = phrase.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!clean) return false;
+  const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(clean)}([^a-z0-9]|$)`, 'i');
+  return re.test(haystack);
+}
+
+function extractDocketTokens(docketOrId?: string): string[] {
+  if (!docketOrId) return [];
+  const tokens = new Set<string>();
+  for (const part of docketOrId.split(/[/,;]+/)) {
+    const clean = part.trim().toLowerCase();
+    if (!clean) continue;
+    tokens.add(clean);
+    const withoutSuffix = clean.replace(/-000$/, '');
+    if (withoutSuffix && withoutSuffix !== clean) {
+      tokens.add(withoutSuffix);
+    }
+  }
+  return Array.from(tokens);
+}
+
+function extractSpecificQuotedPhrases(term?: string): string[] {
+  if (!term) return [];
+  const phrases: string[] = [];
+  const regex = /"([^"]+)"/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(term)) !== null) {
+    const normalized = match[1].trim().toLowerCase().replace(/\s+/g, ' ');
+    if (normalized.length >= 3 && !GENERIC_QUOTED_PHRASES.has(normalized)) {
+      phrases.push(normalized);
+    }
+  }
+  return phrases;
+}
+
+function extractDistinguishingTokens(
+  project: Pick<ProjectRecord, 'name' | 'federalRegisterQuery'>,
+  quotedPhrases: string[]
+): string[] {
+  const sources = [project.name, ...quotedPhrases];
+  const tokens = new Set<string>();
+  for (const src of sources) {
+    const words = src
+      .toLowerCase()
+      .replace(/['’]/g, ' ')
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean);
+    for (const w of words) {
+      if (w.length < 3) continue;
+      if (/^\d+$/.test(w)) continue;
+      if (GENERIC_PROJECT_TOKENS.has(w)) continue;
+      tokens.add(w);
+    }
+  }
+  return Array.from(tokens);
+}
+
+/**
+ * Filters Federal Register search results for a specific catalog project so generic
+ * unrelated omnibus notices are rejected while genuine project-specific filings
+ * (matching docket ID, quoted project phrase, or distinguishing project name tokens)
+ * are preserved.
+ */
+export function filterRelevantProjectFilings(
+  project: Pick<ProjectRecord, 'id' | 'name' | 'docketOrId' | 'federalRegisterQuery'>,
+  filings: FederalFiling[]
+): FederalFiling[] {
+  if (filings.length === 0) return [];
+
+  const dockets = extractDocketTokens(project.docketOrId);
+  const quotedPhrases = extractSpecificQuotedPhrases(project.federalRegisterQuery?.term);
+  const distinguishingTokens = extractDistinguishingTokens(project, quotedPhrases);
+
+  if (
+    dockets.length === 0 &&
+    quotedPhrases.length === 0 &&
+    distinguishingTokens.length === 0
+  ) {
+    return filings;
+  }
+
+  const strongMatches: FederalFiling[] = [];
+  const tokenMatches: FederalFiling[] = [];
+
+  for (const filing of filings) {
+    const haystack = `${filing.title} ${filing.abstract ?? ''}`
+      .toLowerCase()
+      .replace(/['’]/g, ' ')
+      .replace(/\s+/g, ' ');
+
+    const hasDocket = dockets.some((d) => matchesBoundaryPhrase(haystack, d));
+    const hasQuotedPhrase = quotedPhrases.some((p) =>
+      matchesBoundaryPhrase(haystack, p)
+    );
+    const matchedTokenCount = distinguishingTokens.filter((t) =>
+      matchesBoundaryPhrase(haystack, t)
+    ).length;
+
+    if (
+      hasDocket ||
+      hasQuotedPhrase ||
+      (distinguishingTokens.length >= 2 && matchedTokenCount >= 2)
+    ) {
+      strongMatches.push(filing);
+    } else if (matchedTokenCount >= 1) {
+      tokenMatches.push(filing);
+    }
+  }
+
+  return strongMatches.length > 0 ? strongMatches : tokenMatches;
 }
 
 const FIELDS = [
@@ -204,7 +366,7 @@ export async function runFederalRegisterSync(): Promise<{
           agencies: project.federalRegisterQuery!.agencySlug
             ? [project.federalRegisterQuery!.agencySlug]
             : undefined,
-          perPage: 3,
+          perPage: 5,
         });
         return { project, docs };
       })
@@ -216,10 +378,13 @@ export async function runFederalRegisterSync(): Promise<{
         const mapped = docs.map((d) =>
           toFiling(d, { id: project.id, name: project.name })
         );
-        projectFilings[project.id] = mapped;
+        const relevant = filterRelevantProjectFilings(project, mapped).slice(0, 3);
+        if (relevant.length === 0) continue;
+
+        projectFilings[project.id] = relevant;
 
         // Also promote recent (2025+) project filings into the national live feed
-        for (const f of mapped) {
+        for (const f of relevant) {
           if (f.publicationDate >= '2025-01-01') {
             feedMap.set(f.documentNumber, f);
           }
@@ -232,8 +397,10 @@ export async function runFederalRegisterSync(): Promise<{
     .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate))
     .slice(0, 60);
 
-  // 3. Parallel live sync of optional official keyed sources (EIA, CourtListener, Congress.gov)
-  const [eiaRes, courtRes, congressRes] = await Promise.all([
+  // 3. Parallel live sync of unkeyed (FAST-41, USAspending) and keyed (EIA, CourtListener, Congress.gov) official sources
+  const [fast41Res, usaSpendingRes, eiaRes, courtRes, congressRes] = await Promise.all([
+    fetchFast41Projects(),
+    fetchUsaSpendingAwards(),
     fetchEiaStateRates(),
     fetchCourtListenerCases(),
     fetchCongressActions(),
@@ -244,6 +411,18 @@ export async function runFederalRegisterSync(): Promise<{
       configured: true,
       count: sortedFeed.length,
       matchedProjects: Object.keys(projectFilings).length,
+    },
+    fast41: {
+      configured: fast41Res.configured,
+      matchedProjects: fast41Res.matchedProjects,
+      totalRecords: fast41Res.totalRecords,
+      error: fast41Res.error,
+    },
+    usaSpending: {
+      configured: usaSpendingRes.configured,
+      matchedProjects: usaSpendingRes.matchedProjects,
+      awardCount: usaSpendingRes.awardCount,
+      error: usaSpendingRes.error,
     },
     eia: {
       configured: eiaRes.configured,
@@ -273,9 +452,11 @@ export async function runFederalRegisterSync(): Promise<{
 
   const cache: SyncCacheFile = {
     lastSyncedAt: new Date().toISOString(),
-    source: 'Federal Register + EIA + CourtListener + Congress.gov',
+    source: 'Federal Register + FAST-41 + USAspending + EIA + CourtListener + Congress.gov',
     feed: sortedFeed,
     projectFilings,
+    fast41ByProject: fast41Res.byProject,
+    awardsByProject: usaSpendingRes.byProject,
     stateRates: eiaRes.states,
     eiaLatestPeriod: eiaRes.latestPeriod,
     courtCases: courtRes.cases,

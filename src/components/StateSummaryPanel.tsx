@@ -8,6 +8,10 @@ import {
   type ImpactType,
   type StateElectricityMetric,
 } from '../../shared/baajaCatalog';
+import {
+  aggregateEconomics,
+  formatBillionsRange,
+} from '../../shared/baajaEconomics';
 import { MOTION } from '../lib/motion';
 import { buildShareUrl } from '../lib/urlState';
 
@@ -89,6 +93,8 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
     })).filter((item) => item.count > 0);
   }, [projects]);
 
+  const stateEcon = useMemo(() => aggregateEconomics(projects), [projects]);
+
   const latestFilingEntry = useMemo<{
     filing: FederalFiling;
     project: EnrichedProject;
@@ -139,6 +145,17 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
               {projects.length}{' '}
               {projects.length === 1 ? 'project' : 'projects'}
             </span>
+            {projects.length > 0 && (
+              <span className="font-mono-tabular text-[11px] text-[#575B61]">
+                · {formatBillionsRange(stateEcon.capexLowB, stateEcon.capexHighB)} CapEx
+                {stateEcon.baajaValueHighB > 0 && (
+                  <span className="text-[#0F766E]">
+                    {' '}
+                    ({formatBillionsRange(stateEcon.baajaValueLowB, stateEcon.baajaValueHighB)} est. BAAJA)
+                  </span>
+                )}
+              </span>
+            )}
             {stateRate &&
               (stateRate.residentialCentsKwh !== null ||
                 stateRate.industrialCentsKwh !== null) && (

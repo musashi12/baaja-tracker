@@ -50,6 +50,21 @@ function getSyncStatus(): SyncStatus {
       ? 'OpenAI'
       : null,
   };
+  const fallbackFast41 = {
+    configured: true,
+    matchedProjects: Object.keys(cache.fast41ByProject ?? {}).length,
+    totalRecords: 0,
+    error: null,
+  };
+  const fallbackUsaSpending = {
+    configured: true,
+    matchedProjects: Object.keys(cache.awardsByProject ?? {}).length,
+    awardCount: Object.values(cache.awardsByProject ?? {}).reduce(
+      (sum, arr) => sum + arr.length,
+      0
+    ),
+    error: null,
+  };
   return {
     lastSyncedAt: cache.lastSyncedAt,
     source: cache.source,
@@ -58,13 +73,20 @@ function getSyncStatus(): SyncStatus {
     isSyncing,
     lastError,
     sources: cache.sources
-      ? { ...cache.sources, llm: liveLlm }
+      ? {
+          ...cache.sources,
+          fast41: cache.sources.fast41 ?? fallbackFast41,
+          usaSpending: cache.sources.usaSpending ?? fallbackUsaSpending,
+          llm: liveLlm,
+        }
       : {
           federalRegister: {
             configured: true,
             count: cache.feed.length,
             matchedProjects: Object.keys(cache.projectFilings).length,
           },
+          fast41: fallbackFast41,
+          usaSpending: fallbackUsaSpending,
           eia: {
             configured: Boolean(process.env.EIA_API_KEY?.trim()),
             stateCount: Object.keys(cache.stateRates ?? {}).length,
@@ -91,6 +113,8 @@ function getEnrichedProjects(): EnrichedProject[] {
     ...p,
     liveFilings: cache.projectFilings[p.id] ?? [],
     courtCases: cache.projectCases?.[p.id] ?? [],
+    fast41: cache.fast41ByProject?.[p.id],
+    federalAwards: cache.awardsByProject?.[p.id],
   }));
 }
 
@@ -315,6 +339,8 @@ async function bootstrap() {
     ? Date.now() - new Date(cache.lastSyncedAt).getTime()
     : Infinity;
   const needsKeyedSync =
+    !cache.fast41ByProject ||
+    !cache.awardsByProject ||
     (Boolean(process.env.EIA_API_KEY?.trim()) && Object.keys(cache.stateRates ?? {}).length === 0) ||
     (Boolean(process.env.COURTLISTENER_API_KEY?.trim()) && (cache.courtCases ?? []).length === 0) ||
     (Boolean(process.env.CONGRESS_API_KEY?.trim()) && (cache.congressActions ?? []).length === 0);

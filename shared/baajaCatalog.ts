@@ -86,9 +86,39 @@ export interface CongressActionItem {
   sourceUrl: string;
 }
 
+export interface Fast41MilestoneItem {
+  name: string;
+  targetDate: string | null;
+  actualDate: string | null;
+}
+
+export interface Fast41ProjectSync {
+  projectId: string;
+  title: string;
+  status: string;
+  leadAgency: string;
+  dashboardUrl: string;
+  completedMilestones: number;
+  totalMilestones: number;
+  nextMilestone?: Fast41MilestoneItem | null;
+  latestActualMilestone?: Fast41MilestoneItem | null;
+}
+
+export interface FederalAwardItem {
+  awardId: string;
+  recipientName: string;
+  awardAmount: number;
+  awardingAgency: string;
+  startDate: string | null;
+  description: string;
+  awardUrl: string;
+}
+
 export interface EnrichedProject extends ProjectRecord {
   liveFilings: FederalFiling[];
   courtCases?: CourtCaseItem[];
+  fast41?: Fast41ProjectSync;
+  federalAwards?: FederalAwardItem[];
 }
 
 export interface RolloutMilestone {
@@ -104,6 +134,8 @@ export interface RolloutMilestone {
 
 export interface SourceHealth {
   federalRegister: { configured: boolean; count: number; matchedProjects: number };
+  fast41?: { configured: boolean; matchedProjects: number; totalRecords: number; error: string | null };
+  usaSpending?: { configured: boolean; matchedProjects: number; awardCount: number; error: string | null };
   eia: { configured: boolean; stateCount: number; latestPeriod: string | null; error: string | null };
   courtListener: { configured: boolean; caseCount: number; error: string | null };
   congress: { configured: boolean; actionCount: number; error: string | null };

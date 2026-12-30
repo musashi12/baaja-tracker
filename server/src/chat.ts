@@ -12,6 +12,12 @@ import {
   type StateElectricityMetric,
   type SyncStatus,
 } from '../../shared/baajaCatalog.js';
+import {
+  aggregateEconomics,
+  formatBillionsRange,
+  formatUsdCompact,
+  getProjectEconomics,
+} from '../../shared/baajaEconomics.js';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -334,11 +340,18 @@ function buildSystemPrompt(
   sync: SyncStatus,
   extra?: ExtraChatContext
 ): string {
+  const portfolioEcon = aggregateEconomics(projects);
   const compactProjects = (ctx.topProjects.length > 0 ? ctx.topProjects : projects.slice(0, 10))
-    .map(
-      (p) =>
-        `- ${p.name} (${p.states.join('/')}, ${p.subSector}, ${p.impactType}): ${p.scale}. Status: ${p.currentStatus}. BAAJA: ${p.baajaMechanism} Statutes: ${p.statutes.join(', ')}. Latest FR: ${p.liveFilings[0] ? `${p.liveFilings[0].publicationDate} FR ${p.liveFilings[0].documentNumber}` : 'none'}${p.courtCases?.[0] ? `. Latest Court Case: ${p.courtCases[0].dateFiled} ${p.courtCases[0].caseName} (${p.courtCases[0].court})` : ''}`
-    )
+    .map((p) => {
+      const econ = getProjectEconomics(p);
+      const fast41Note = p.fast41
+        ? `. FAST-41: ${p.fast41.status} (${p.fast41.completedMilestones}/${p.fast41.totalMilestones} milestones${p.fast41.nextMilestone?.targetDate ? `, next ${p.fast41.nextMilestone.targetDate}` : ''})`
+        : '';
+      const awardsTotal = p.federalAwards?.reduce((s, a) => s + a.awardAmount, 0) ?? 0;
+      const awardsNote =
+        awardsTotal > 0 ? `. USAspending verified awards: ${formatUsdCompact(awardsTotal)}` : '';
+      return `- ${p.name} (${p.states.join('/')}, ${p.subSector}, ${p.impactType}): ${p.scale}. CapEx: ${formatBillionsRange(econ.capexLowB, econ.capexHighB)} (${econ.capexBasis}, ${econ.capexSource}); ${econ.baajaValueLabel}: ${formatBillionsRange(econ.baajaValueLowB, econ.baajaValueHighB)}. Status: ${p.currentStatus}. BAAJA: ${p.baajaMechanism} Statutes: ${p.statutes.join(', ')}. Latest FR: ${p.liveFilings[0] ? `${p.liveFilings[0].publicationDate} FR ${p.liveFilings[0].documentNumber}` : 'none'}${fast41Note}${awardsNote}${p.courtCases?.[0] ? `. Latest Court Case: ${p.courtCases[0].dateFiled} ${p.courtCases[0].caseName} (${p.courtCases[0].court})` : ''}`;
+    })
     .join('\n');
 
   const compactStatutes = Object.values(STATUTES)
@@ -375,9 +388,10 @@ function buildSystemPrompt(
 Ground every answer strictly in the verified facts below (Public Law 119-155, enacted Dec 3, 2026). Do not invent projects, numbers, or dates, and never cite stale pre-2026 training-memory statistics (like 2023 electricity prices) if live EIA data is not provided below—state clearly if a live feed is still syncing. Keep replies crisp (under 180 words unless asked for detail) and cite exact sections (e.g. Div. B §2107, Div. A Title IV §1401).
 
 NATIONAL STATS:
-- ${projects.length} tracked flagship projects across ${new Set(projects.flatMap((p) => p.states)).size} states (${CATEGORIES.map((c) => `${c.label}: ${projects.filter((p) => p.category === c.id).length}`).join(', ')})
+- ${projects.length} tracked flagship projects across ${new Set(projects.flatMap((p) => p.states)).size} states (${CATEGORIES.map((c) => `${c.label}: ${projects.filter((p) => c.id === p.category).length}`).join(', ')})
+- Tracked Portfolio Economics: ${formatBillionsRange(portfolioEcon.capexLowB, portfolioEcon.capexHighB)} total CapEx (${portfolioEcon.reportedCount}/${portfolioEcon.totalCount} publicly reported), ${formatBillionsRange(portfolioEcon.baajaValueLowB, portfolioEcon.baajaValueHighB)} modeled BAAJA value (${formatBillionsRange(portfolioEcon.permittingUnlockLowB, portfolioEcon.permittingUnlockHighB)} permitting/Title IV + ${formatBillionsRange(portfolioEcon.ratepayerShieldLowB, portfolioEcon.ratepayerShieldHighB)} §2107 ratepayer shield)
 - U.S. Grid Queue (LBNL 2026): ${NATIONAL_QUEUE_DATA.totalGW} GW (~${NATIONAL_QUEUE_DATA.totalProjects} projects, ${NATIONAL_QUEUE_DATA.medianWaitYears} median wait)
-- Live Federal Register Sync: ${sync.feedCount} recent filings, ${sync.matchedProjectsCount} projects matched (last synced: ${sync.lastSyncedAt ?? 'initial'})
+- Live Sync: ${sync.feedCount} Federal Register filings (${sync.matchedProjectsCount} projects), ${sync.sources?.fast41?.matchedProjects ?? 0} FAST-41 projects, ${sync.sources?.usaSpending?.awardCount ?? 0} USAspending awards (last synced: ${sync.lastSyncedAt ?? 'initial'})
 
 STATUTES:
 ${compactStatutes}

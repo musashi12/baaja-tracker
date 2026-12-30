@@ -6,6 +6,12 @@ import {
   STATUTES,
   type EnrichedProject,
 } from '../../shared/baajaCatalog';
+import {
+  formatBillionsRange,
+  formatJobsRange,
+  formatUsdCompact,
+  getProjectEconomics,
+} from '../../shared/baajaEconomics';
 import { MOTION } from '../lib/motion';
 import { buildShareUrl } from '../lib/urlState';
 import { CopyButton } from './ui/Primitives';
@@ -26,10 +32,12 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
   apiBase = '',
 }) => {
   const [linkCopied, setLinkCopied] = useState(false);
+  const [showMethodology, setShowMethodology] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setLinkCopied(false);
+    setShowMethodology(false);
     if (copyTimerRef.current) {
       window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = null;
@@ -69,6 +77,11 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
   const projectRssHref = project
     ? `${normalizedBase}/api/feed.xml?project=${encodeURIComponent(project.id)}`
     : '';
+  const economics = project ? getProjectEconomics(project) : null;
+  const totalAwardsUsd = project?.federalAwards?.reduce(
+    (sum, a) => sum + a.awardAmount,
+    0
+  );
 
   return (
     <AnimatePresence>
@@ -213,6 +226,208 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                   </p>
                 </div>
               </div>
+
+              {/* Economic & BAAJA Value Estimate */}
+              {economics && (
+                <div className="rounded-xl bg-[#FAFAF8] border border-[#ECEAE4] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8E94]">
+                      Economic &amp; BAAJA Value Estimate
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setShowMethodology((v) => !v)}
+                      className="text-[11px] font-medium text-[#0F766E] hover:underline cursor-pointer"
+                    >
+                      {showMethodology ? 'Hide methodology' : 'Methodology'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <div className="text-[11px] text-[#8A8E94]">Project CapEx</div>
+                      <div className="font-mono-tabular text-sm font-semibold text-[#111315] mt-0.5">
+                        {formatBillionsRange(economics.capexLowB, economics.capexHighB)}
+                      </div>
+                      <div className="text-[10.5px] text-[#666A70] mt-0.5">
+                        {economics.capexBasis === 'reported' ? 'Reported' : 'Benchmarked'}
+                      </div>
+                    </div>
+
+                    <div className="border-l border-[#ECEAE4] pl-3">
+                      <div className="text-[11px] text-[#8A8E94]">
+                        {project.impactType === 'new-rules'
+                          ? 'Ratepayer Shield'
+                          : 'BAAJA Value'}
+                      </div>
+                      <div
+                        className={`font-mono-tabular text-sm font-semibold mt-0.5 ${
+                          economics.baajaValueHighB > 0
+                            ? 'text-[#0F766E]'
+                            : 'text-[#666A70]'
+                        }`}
+                      >
+                        {formatBillionsRange(
+                          economics.baajaValueLowB,
+                          economics.baajaValueHighB
+                        )}
+                      </div>
+                      <div className="text-[10.5px] text-[#666A70] mt-0.5 leading-tight">
+                        {economics.estimatedYearsSaved
+                          ? `${economics.estimatedYearsSaved[0]}–${economics.estimatedYearsSaved[1]} yrs saved`
+                          : project.impactType === 'new-rules'
+                          ? '§2107 grid cost'
+                          : project.impactType === 'protected'
+                          ? 'Title IV shield'
+                          : '2026 baseline'}
+                      </div>
+                    </div>
+
+                    <div className="border-l border-[#ECEAE4] pl-3">
+                      <div className="text-[11px] text-[#8A8E94]">Est. Jobs</div>
+                      <div className="font-mono-tabular text-sm font-semibold text-[#111315] mt-0.5">
+                        {formatJobsRange(
+                          economics.constructionJobsLow,
+                          economics.constructionJobsHigh
+                        )}
+                      </div>
+                      <div className="text-[10.5px] text-[#666A70] mt-0.5">
+                        job-yrs · {formatJobsRange(economics.permanentJobsLow, economics.permanentJobsHigh)} O&amp;M
+                      </div>
+                    </div>
+                  </div>
+
+                  {showMethodology && (
+                    <div className="pt-3 border-t border-[#ECEAE4] space-y-1.5 text-[11px] text-[#575B61] leading-relaxed">
+                      <div>
+                        <span className="font-medium text-[#111315]">CapEx source: </span>
+                        {economics.capexSource}
+                      </div>
+                      <div>
+                        <span className="font-medium text-[#111315]">
+                          {economics.baajaValueLabel}:{' '}
+                        </span>
+                        {economics.methodologyNote}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Live FAST-41 Permitting Dashboard Milestones */}
+              {project.fast41 && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8E94]">
+                      Live FAST-41 Permitting Dashboard
+                    </h3>
+                    <span className="font-mono-tabular text-[11px] text-[#0F766E]">
+                      {project.fast41.status} · {project.fast41.completedMilestones}/
+                      {project.fast41.totalMilestones} milestones
+                    </span>
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-white border border-[#ECEBE6] space-y-2.5 text-xs">
+                    {project.fast41.totalMilestones > 0 && (
+                      <div className="h-1.5 w-full rounded-full bg-[#F1EFEA] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#0F766E]"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.round(
+                                (project.fast41.completedMilestones /
+                                  project.fast41.totalMilestones) *
+                                  100
+                              )
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1.5 text-[11.5px]">
+                      {project.fast41.nextMilestone && (
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="text-[#666A70] truncate">
+                            Next: <span className="text-[#111315]">{project.fast41.nextMilestone.name}</span>
+                          </span>
+                          <span className="font-mono-tabular text-[#0F766E] shrink-0">
+                            {project.fast41.nextMilestone.targetDate}
+                          </span>
+                        </div>
+                      )}
+                      {project.fast41.latestActualMilestone && (
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="text-[#666A70] truncate">
+                            Completed: <span className="text-[#575B61]">{project.fast41.latestActualMilestone.name}</span>
+                          </span>
+                          <span className="font-mono-tabular text-[#8A8E94] shrink-0">
+                            {project.fast41.latestActualMilestone.actualDate}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-1.5 border-t border-[#F1EFEA] flex items-center justify-between text-[11px] text-[#8A8E94]">
+                      <span>Lead: {project.fast41.leadAgency}</span>
+                      <a
+                        href={project.fast41.dashboardUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-[#0F766E] hover:underline"
+                      >
+                        permits.performance.gov
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Live Federal Funding (USAspending.gov) */}
+              {project.federalAwards && project.federalAwards.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8E94]">
+                      Federal Grants &amp; Loans (USAspending.gov)
+                    </h3>
+                    {totalAwardsUsd ? (
+                      <span className="font-mono-tabular text-[11px] font-medium text-[#0F766E]">
+                        {formatUsdCompact(totalAwardsUsd)} verified
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="divide-y divide-[#EFECE6] border border-[#ECEBE6] rounded-xl overflow-hidden">
+                    {project.federalAwards.map((award) => (
+                      <a
+                        key={award.awardId}
+                        href={award.awardUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block p-3.5 bg-white hover:bg-[#FAFAF8] transition-colors group"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-mono-tabular font-semibold text-[#111315]">
+                            {formatUsdCompact(award.awardAmount)}
+                          </span>
+                          <span className="font-mono-tabular text-[#8A8E94]">
+                            {award.awardingAgency}
+                            {award.startDate ? ` · ${award.startDate}` : ''}
+                          </span>
+                        </div>
+                        <p className="text-xs font-medium text-[#111315] group-hover:text-[#0F766E] mt-1 line-clamp-2 leading-snug">
+                          {award.description || award.recipientName}
+                        </p>
+                        <div className="flex items-center justify-between gap-2 mt-1 text-[11px] text-[#8A8E94]">
+                          <span className="truncate">{award.recipientName}</span>
+                          <ExternalLink className="w-3 h-3 shrink-0 opacity-60 group-hover:opacity-100" />
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Live Federal Register Filings (Cron-Synced) */}
               <div className="space-y-2.5">

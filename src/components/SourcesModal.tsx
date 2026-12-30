@@ -6,6 +6,7 @@ import {
   OFFICIAL_SOURCES,
   type SyncStatus,
 } from '../../shared/baajaCatalog';
+import { ECONOMICS_METHODOLOGY_SUMMARY } from '../../shared/baajaEconomics';
 import { MOTION } from '../lib/motion';
 import { StatusDot } from './ui/Primitives';
 
@@ -93,6 +94,36 @@ export const SourcesModal: React.FC<SourcesModalProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusDot
+                      status={
+                        (sync.sources?.fast41?.matchedProjects ?? 0) > 0
+                          ? 'live'
+                          : sync.isSyncing
+                          ? 'syncing'
+                          : 'fallback'
+                      }
+                    />
+                    <span className="text-[#111315] font-medium">FAST-41 Dashboard</span>
+                    <span className="font-mono-tabular text-[#666A70]">
+                      ({sync.sources?.fast41?.matchedProjects ?? 0} projects)
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <StatusDot
+                      status={
+                        (sync.sources?.usaSpending?.awardCount ?? 0) > 0
+                          ? 'live'
+                          : sync.isSyncing
+                          ? 'syncing'
+                          : 'fallback'
+                      }
+                    />
+                    <span className="text-[#111315] font-medium">USAspending.gov</span>
+                    <span className="font-mono-tabular text-[#666A70]">
+                      ({sync.sources?.usaSpending?.awardCount ?? 0} awards)
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <StatusDot
                       status={sync.sources?.eia.configured ? 'live' : 'inactive'}
                     />
                     <span className="text-[#111315] font-medium">EIA Electricity Rates</span>
@@ -144,6 +175,25 @@ export const SourcesModal: React.FC<SourcesModalProps> = ({
                     {sync.matchedProjectsCount} projects matched
                   </div>
                 )}
+              </div>
+
+              <div className="p-4 rounded-xl bg-[#FAFAF8] border border-[#ECEBE6] space-y-2">
+                <div className="font-medium text-[#111315]">
+                  {ECONOMICS_METHODOLOGY_SUMMARY.title}
+                </div>
+                <p className="text-[11px] text-[#575B61] leading-relaxed">
+                  {ECONOMICS_METHODOLOGY_SUMMARY.conservativePrinciple}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {ECONOMICS_METHODOLOGY_SUMMARY.citations.map((c) => (
+                    <span
+                      key={c.name}
+                      className="font-mono-tabular text-[10.5px] px-2 py-0.5 rounded bg-white border border-[#E6E4DD] text-[#575B61]"
+                    >
+                      {c.name}
+                    </span>
+                  ))}
+                </div>
               </div>
 
               <div className="divide-y divide-[#EFECE6] border-t border-b border-[#EFECE6]">
