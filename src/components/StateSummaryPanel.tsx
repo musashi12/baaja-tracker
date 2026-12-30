@@ -11,7 +11,9 @@ import {
 import {
   aggregateEconomics,
   formatBillionsRange,
+  formatJobsRange,
 } from '../../shared/baajaEconomics';
+import { HoverExplain } from './ui/Primitives';
 import { MOTION } from '../lib/motion';
 import { buildShareUrl } from '../lib/urlState';
 
@@ -146,15 +148,69 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
               {projects.length === 1 ? 'project' : 'projects'}
             </span>
             {projects.length > 0 && (
-              <span className="font-mono-tabular text-[11px] text-[#575B61]">
-                · {formatBillionsRange(stateEcon.capexLowB, stateEcon.capexHighB)} CapEx
-                {stateEcon.baajaValueHighB > 0 && (
-                  <span className="text-[#0F766E]">
-                    {' '}
-                    ({formatBillionsRange(stateEcon.baajaValueLowB, stateEcon.baajaValueHighB)} est. BAAJA)
-                  </span>
-                )}
-              </span>
+              <HoverExplain
+                side="bottom"
+                align="left"
+                widthClass="w-80"
+                content={
+                  <div className="space-y-2 text-[11px] leading-relaxed">
+                    <div className="font-semibold text-[#111315]">
+                      {stateName} Tracked Economics ({stateEcon.reportedCount}/
+                      {stateEcon.totalCount} reported)
+                    </div>
+                    <div className="space-y-1 pt-1.5 border-t border-[#EFECE6]">
+                      <div className="flex justify-between">
+                        <span className="text-[#575B61]">Total CapEx</span>
+                        <span className="font-mono-tabular font-medium text-[#111315]">
+                          {formatBillionsRange(stateEcon.capexLowB, stateEcon.capexHighB)}
+                        </span>
+                      </div>
+                      {stateEcon.permittingUnlockHighB > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-[#575B61]">Permitting / Title IV unlock</span>
+                          <span className="font-mono-tabular font-medium text-[#0F766E]">
+                            {formatBillionsRange(
+                              stateEcon.permittingUnlockLowB,
+                              stateEcon.permittingUnlockHighB
+                            )}
+                          </span>
+                        </div>
+                      )}
+                      {stateEcon.ratepayerShieldHighB > 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-[#575B61]">§2107 ratepayer shield</span>
+                          <span className="font-mono-tabular font-medium text-[#B45309]">
+                            {formatBillionsRange(
+                              stateEcon.ratepayerShieldLowB,
+                              stateEcon.ratepayerShieldHighB
+                            )}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between pt-1 border-t border-[#EFECE6]">
+                        <span className="text-[#575B61]">Est. construction jobs</span>
+                        <span className="font-mono-tabular font-medium text-[#111315]">
+                          {formatJobsRange(
+                            stateEcon.constructionJobsLow,
+                            stateEcon.constructionJobsHigh
+                          )}{' '}
+                          job-yrs
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              >
+                <span className="font-mono-tabular text-[11px] text-[#575B61]">
+                  · {formatBillionsRange(stateEcon.capexLowB, stateEcon.capexHighB)} CapEx
+                  {stateEcon.baajaValueHighB > 0 && (
+                    <span className="text-[#0F766E]">
+                      {' '}
+                      ({formatBillionsRange(stateEcon.baajaValueLowB, stateEcon.baajaValueHighB)} est. BAAJA)
+                    </span>
+                  )}
+                </span>
+              </HoverExplain>
             )}
             {stateRate &&
               (stateRate.residentialCentsKwh !== null ||

@@ -21,6 +21,7 @@ import {
 import {
   aggregateEconomics,
   formatBillionsRange,
+  formatJobsRange,
   getProjectEconomics,
 } from '../shared/baajaEconomics';
 import { STATE_CODE_TO_NAME } from './data/usStates';
@@ -66,6 +67,7 @@ const SourcesModal = lazy(() =>
 );
 import {
   AnimatedNumber,
+  HoverExplain,
   Kbd,
   StatusDot,
   StatuteHoverPill,
@@ -332,6 +334,21 @@ export default function App() {
     [data.projects]
   );
 
+  const capexByCategory = useMemo(() => {
+    return CATEGORIES.map((cat) => {
+      const subset = data.projects.filter((p) => p.category === cat.id);
+      const rollup = aggregateEconomics(subset);
+      return {
+        label: cat.label,
+        count: subset.length,
+        range: formatBillionsRange(rollup.capexLowB, rollup.capexHighB),
+        mid: (rollup.capexLowB + rollup.capexHighB) / 2,
+      };
+    })
+      .filter((c) => c.count > 0)
+      .sort((a, b) => b.mid - a.mid);
+  }, [data.projects]);
+
   const filteredEconomics = useMemo(
     () => aggregateEconomics(filteredProjects),
     [filteredProjects]
@@ -529,10 +546,60 @@ export default function App() {
                 </div>
                 <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
                   <div className="font-mono-tabular text-2xl font-semibold text-[#111315] tracking-tight">
-                    {formatBillionsRange(
-                      portfolioEconomics.capexLowB,
-                      portfolioEconomics.capexHighB
-                    )}
+                    <HoverExplain
+                      side="bottom"
+                      align="left"
+                      widthClass="w-80"
+                      content={
+                        <div className="space-y-2.5 text-[11.5px] leading-relaxed">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-semibold text-[#111315]">
+                              Tracked Portfolio CapEx
+                            </span>
+                            <span className="font-mono-tabular text-[10.5px] text-[#0F766E]">
+                              {portfolioEconomics.reportedCount}/
+                              {portfolioEconomics.totalCount} reported
+                            </span>
+                          </div>
+                          <p className="text-[#575B61]">
+                            Sum of publicly disclosed project costs (sponsor, DOE, FERC,
+                            FAST-41, DOT) plus NREL ATB / LBNL sector benchmarks for the{' '}
+                            {portfolioEconomics.benchmarkCount} undisclosed projects.
+                          </p>
+                          <div className="pt-2 border-t border-[#EFECE6] space-y-1">
+                            {capexByCategory.map((row) => (
+                              <div
+                                key={row.label}
+                                className="flex items-center justify-between text-[11px]"
+                              >
+                                <span className="text-[#575B61]">
+                                  {row.label}{' '}
+                                  <span className="text-[#8A8E94]">({row.count})</span>
+                                </span>
+                                <span className="font-mono-tabular font-medium text-[#111315]">
+                                  {row.range}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="pt-2 border-t border-[#EFECE6] flex items-center justify-between text-[11px] text-[#666A70]">
+                            <span>Est. construction jobs</span>
+                            <span className="font-mono-tabular font-medium text-[#111315]">
+                              {formatJobsRange(
+                                portfolioEconomics.constructionJobsLow,
+                                portfolioEconomics.constructionJobsHigh
+                              )}{' '}
+                              job-yrs
+                            </span>
+                          </div>
+                        </div>
+                      }
+                    >
+                      {formatBillionsRange(
+                        portfolioEconomics.capexLowB,
+                        portfolioEconomics.capexHighB
+                      )}
+                    </HoverExplain>
                   </div>
                   <div className="text-xs text-[#666A70] mt-0.5">
                     Tracked CapEx ({portfolioEconomics.reportedCount}/
@@ -541,10 +608,64 @@ export default function App() {
                 </div>
                 <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
                   <div className="font-mono-tabular text-2xl font-semibold text-[#0F766E] tracking-tight">
-                    {formatBillionsRange(
-                      portfolioEconomics.baajaValueLowB,
-                      portfolioEconomics.baajaValueHighB
-                    )}
+                    <HoverExplain
+                      side="bottom"
+                      align="center"
+                      widthClass="w-84"
+                      content={
+                        <div className="space-y-2.5 text-[11.5px] leading-relaxed">
+                          <div className="font-semibold text-[#111315]">
+                            How Est. BAAJA Value Is Calculated
+                          </div>
+                          <p className="text-[#575B61]">
+                            Conservative two-layer estimate of economic value attributable to
+                            P.L. 119-155—separate from total project CapEx:
+                          </p>
+                          <div className="pt-2 border-t border-[#EFECE6] space-y-2">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-[#111315] font-medium">
+                                Permitting &amp; Title IV unlock
+                              </span>
+                              <span className="font-mono-tabular font-semibold text-[#0F766E]">
+                                {formatBillionsRange(
+                                  portfolioEconomics.permittingUnlockLowB,
+                                  portfolioEconomics.permittingUnlockHighB
+                                )}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#666A70] -mt-1">
+                              1.0–2.5 yrs saved × 5–7%/yr carrying cost (OMB Circular A-94)
+                              for accelerated reviews; 3–6% vacatur stay-avoidance for Title
+                              IV protected permits.
+                            </p>
+
+                            <div className="flex items-baseline justify-between gap-2 pt-1">
+                              <span className="text-[#111315] font-medium">
+                                §2107 ratepayer cost shielded
+                              </span>
+                              <span className="font-mono-tabular font-semibold text-[#B45309]">
+                                {formatBillionsRange(
+                                  portfolioEconomics.ratepayerShieldLowB,
+                                  portfolioEconomics.ratepayerShieldHighB
+                                )}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#666A70] -mt-1">
+                              Large (&gt;20 MW) AI load MW × $150k–$350k/MW of grid upgrade
+                              costs kept off residential bills.
+                            </p>
+                          </div>
+                          <div className="pt-2 border-t border-[#EFECE6] text-[10.5px] text-[#8A8E94]">
+                            2026 baseline benchmarks are assigned $0 incremental unlock.
+                          </div>
+                        </div>
+                      }
+                    >
+                      {formatBillionsRange(
+                        portfolioEconomics.baajaValueLowB,
+                        portfolioEconomics.baajaValueHighB
+                      )}
+                    </HoverExplain>
                   </div>
                   <div className="text-xs text-[#666A70] mt-0.5">
                     Est. BAAJA value · 150d cap
@@ -746,7 +867,7 @@ export default function App() {
                     </button>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto border-t border-[#EFECE6]">
+                  <div className="overflow-x-auto lg:overflow-visible border-t border-[#EFECE6]">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="border-b border-[#EFECE6] text-[11px] font-medium text-[#8A8E94]">
@@ -867,17 +988,85 @@ export default function App() {
                               </td>
 
                               <td className="py-4 px-3 align-top text-right whitespace-nowrap hidden lg:table-cell">
-                                <div className="font-mono-tabular text-xs font-medium text-[#111315]">
-                                  {formatBillionsRange(econ.capexLowB, econ.capexHighB)}
-                                </div>
-                                <div className="font-mono-tabular text-[11px] text-[#0F766E] mt-0.5">
-                                  {econ.baajaValueHighB > 0
-                                    ? `+${formatBillionsRange(
-                                        econ.baajaValueLowB,
-                                        econ.baajaValueHighB
-                                      )}`
-                                    : 'Baseline'}
-                                </div>
+                                <HoverExplain
+                                  side="top"
+                                  align="right"
+                                  widthClass="w-80"
+                                  content={
+                                    <div className="space-y-2 text-[11px] leading-relaxed">
+                                      <div className="flex items-baseline justify-between gap-2">
+                                        <span className="font-semibold text-[#111315]">
+                                          {project.name}
+                                        </span>
+                                        <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded bg-[#F5F4F0] text-[#575B61] shrink-0">
+                                          {econ.capexBasis === 'reported'
+                                            ? 'Reported'
+                                            : 'Benchmarked'}
+                                        </span>
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-[#EFECE6]">
+                                        <div>
+                                          <div className="text-[10px] text-[#8A8E94]">
+                                            Project CapEx
+                                          </div>
+                                          <div className="font-mono-tabular font-semibold text-[#111315]">
+                                            {formatBillionsRange(
+                                              econ.capexLowB,
+                                              econ.capexHighB
+                                            )}
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <div className="text-[10px] text-[#8A8E94]">
+                                            {econ.baajaValueLabel}
+                                          </div>
+                                          <div className="font-mono-tabular font-semibold text-[#0F766E]">
+                                            {formatBillionsRange(
+                                              econ.baajaValueLowB,
+                                              econ.baajaValueHighB
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <div className="text-[#575B61]">
+                                        <span className="font-medium text-[#111315]">
+                                          Source:{' '}
+                                        </span>
+                                        {econ.capexSource}
+                                      </div>
+                                      <p className="text-[#575B61] pt-1.5 border-t border-[#EFECE6]">
+                                        {econ.methodologyNote}
+                                      </p>
+                                      <div className="text-[10.5px] text-[#8A8E94] font-mono-tabular">
+                                        Est. jobs:{' '}
+                                        {formatJobsRange(
+                                          econ.constructionJobsLow,
+                                          econ.constructionJobsHigh
+                                        )}{' '}
+                                        construction ·{' '}
+                                        {formatJobsRange(
+                                          econ.permanentJobsLow,
+                                          econ.permanentJobsHigh
+                                        )}{' '}
+                                        O&amp;M
+                                      </div>
+                                    </div>
+                                  }
+                                >
+                                  <div className="text-right">
+                                    <div className="font-mono-tabular text-xs font-medium text-[#111315]">
+                                      {formatBillionsRange(econ.capexLowB, econ.capexHighB)}
+                                    </div>
+                                    <div className="font-mono-tabular text-[11px] text-[#0F766E] mt-0.5">
+                                      {econ.baajaValueHighB > 0
+                                        ? `+${formatBillionsRange(
+                                            econ.baajaValueLowB,
+                                            econ.baajaValueHighB
+                                          )}`
+                                        : 'Baseline'}
+                                    </div>
+                                  </div>
+                                </HoverExplain>
                               </td>
 
                               <td className="py-4 pl-3 align-top text-right whitespace-nowrap hidden sm:table-cell">

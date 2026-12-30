@@ -14,7 +14,7 @@ import {
 } from '../../shared/baajaEconomics';
 import { MOTION } from '../lib/motion';
 import { buildShareUrl } from '../lib/urlState';
-import { CopyButton } from './ui/Primitives';
+import { CopyButton, HoverExplain } from './ui/Primitives';
 
 interface ProjectDetailDrawerProps {
   project: EnrichedProject | null;
@@ -247,7 +247,29 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                     <div>
                       <div className="text-[11px] text-[#8A8E94]">Project CapEx</div>
                       <div className="font-mono-tabular text-sm font-semibold text-[#111315] mt-0.5">
-                        {formatBillionsRange(economics.capexLowB, economics.capexHighB)}
+                        <HoverExplain
+                          side="top"
+                          align="left"
+                          widthClass="w-72"
+                          content={
+                            <div className="space-y-1.5 text-[11px] leading-relaxed">
+                              <div className="font-semibold text-[#111315]">
+                                {economics.capexBasis === 'reported'
+                                  ? 'Publicly Reported CapEx'
+                                  : 'Federal Sector Benchmark CapEx'}
+                              </div>
+                              <p className="text-[#575B61]">
+                                <span className="font-medium text-[#111315]">Source: </span>
+                                {economics.capexSource}
+                              </p>
+                              <p className="text-[#666A70]">
+                                Direct capital investment for {project.scale}.
+                              </p>
+                            </div>
+                          }
+                        >
+                          {formatBillionsRange(economics.capexLowB, economics.capexHighB)}
+                        </HoverExplain>
                       </div>
                       <div className="text-[10.5px] text-[#666A70] mt-0.5">
                         {economics.capexBasis === 'reported' ? 'Reported' : 'Benchmarked'}
@@ -267,10 +289,26 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                             : 'text-[#666A70]'
                         }`}
                       >
-                        {formatBillionsRange(
-                          economics.baajaValueLowB,
-                          economics.baajaValueHighB
-                        )}
+                        <HoverExplain
+                          side="top"
+                          align="center"
+                          widthClass="w-72"
+                          content={
+                            <div className="space-y-1.5 text-[11px] leading-relaxed">
+                              <div className="font-semibold text-[#111315]">
+                                {economics.baajaValueLabel}
+                              </div>
+                              <p className="text-[#575B61]">
+                                {economics.methodologyNote}
+                              </p>
+                            </div>
+                          }
+                        >
+                          {formatBillionsRange(
+                            economics.baajaValueLowB,
+                            economics.baajaValueHighB
+                          )}
+                        </HoverExplain>
                       </div>
                       <div className="text-[10.5px] text-[#666A70] mt-0.5 leading-tight">
                         {economics.estimatedYearsSaved
@@ -286,10 +324,39 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                     <div className="border-l border-[#ECEAE4] pl-3">
                       <div className="text-[11px] text-[#8A8E94]">Est. Jobs</div>
                       <div className="font-mono-tabular text-sm font-semibold text-[#111315] mt-0.5">
-                        {formatJobsRange(
-                          economics.constructionJobsLow,
-                          economics.constructionJobsHigh
-                        )}
+                        <HoverExplain
+                          side="top"
+                          align="right"
+                          widthClass="w-72"
+                          content={
+                            <div className="space-y-1.5 text-[11px] leading-relaxed">
+                              <div className="font-semibold text-[#111315]">
+                                Direct Construction &amp; O&amp;M Jobs
+                              </div>
+                              <p className="text-[#575B61]">
+                                Modeled from CapEx using published DOE USEER, BLS, and NREL
+                                JEDI sector multipliers per $1B invested.
+                              </p>
+                              <div className="pt-1 border-t border-[#EFECE6] font-mono-tabular text-[10.5px] text-[#111315]">
+                                {formatJobsRange(
+                                  economics.constructionJobsLow,
+                                  economics.constructionJobsHigh
+                                )}{' '}
+                                construction job-yrs ·{' '}
+                                {formatJobsRange(
+                                  economics.permanentJobsLow,
+                                  economics.permanentJobsHigh
+                                )}{' '}
+                                permanent O&amp;M
+                              </div>
+                            </div>
+                          }
+                        >
+                          {formatJobsRange(
+                            economics.constructionJobsLow,
+                            economics.constructionJobsHigh
+                          )}
+                        </HoverExplain>
                       </div>
                       <div className="text-[10.5px] text-[#666A70] mt-0.5">
                         job-yrs · {formatJobsRange(economics.permanentJobsLow, economics.permanentJobsHigh)} O&amp;M

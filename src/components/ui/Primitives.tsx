@@ -284,6 +284,87 @@ export const StatuteHoverPill: React.FC<StatuteHoverPillProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
+/*  HoverExplain — editorial hover/focus provenance card for numbers & facts  */
+/* -------------------------------------------------------------------------- */
+
+interface HoverExplainProps {
+  children: React.ReactNode;
+  content: React.ReactNode;
+  align?: 'left' | 'right' | 'center';
+  side?: 'top' | 'bottom';
+  widthClass?: string;
+  className?: string;
+}
+
+export const HoverExplain: React.FC<HoverExplainProps> = ({
+  children,
+  content,
+  align = 'left',
+  side = 'bottom',
+  widthClass = 'w-80',
+  className = '',
+}) => {
+  const [open, setOpen] = useState(false);
+  const closeTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    };
+  }, []);
+
+  const handleEnter = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    setOpen(true);
+  };
+
+  const handleLeave = () => {
+    closeTimer.current = window.setTimeout(() => setOpen(false), 120);
+  };
+
+  const posSide = side === 'top' ? 'bottom-full mb-2' : 'top-full mt-2';
+  const posAlign =
+    align === 'right'
+      ? 'right-0'
+      : align === 'center'
+      ? 'left-1/2 -translate-x-1/2'
+      : 'left-0';
+
+  return (
+    <span
+      className={`relative inline-flex items-baseline ${className}`}
+      onMouseEnter={handleEnter}
+      onMouseLeave={handleLeave}
+    >
+      <span
+        tabIndex={0}
+        onFocus={handleEnter}
+        onBlur={handleLeave}
+        className="cursor-help underline decoration-dotted underline-offset-4 decoration-[#C8C5BC] hover:decoration-[#0F766E] transition-colors"
+      >
+        {children}
+      </span>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: side === 'top' ? 5 : -5, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: side === 'top' ? 4 : -4, scale: 0.98 }}
+            transition={MOTION.snappy}
+            onClick={(e) => e.stopPropagation()}
+            role="tooltip"
+            className={`absolute ${posSide} ${posAlign} z-50 ${widthClass} max-w-[calc(100vw-2rem)] rounded-xl bg-white border border-[#E4E1DA] shadow-[0_14px_36px_rgba(17,19,21,0.12)] p-3.5 text-left whitespace-normal font-sans font-normal tracking-normal text-[#2A2E33] pointer-events-auto`}
+          >
+            {content}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </span>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
 /*  ExpandableText — clamped text with smooth Read more / Show less toggle    */
 /* -------------------------------------------------------------------------- */
 
