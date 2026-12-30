@@ -350,7 +350,7 @@ function buildSystemPrompt(
       const awardsTotal = p.federalAwards?.reduce((s, a) => s + a.awardAmount, 0) ?? 0;
       const awardsNote =
         awardsTotal > 0 ? `. USAspending verified awards: ${formatUsdCompact(awardsTotal)}` : '';
-      return `- ${p.name} (${p.states.join('/')}, ${p.subSector}, ${p.impactType}): ${p.scale}. CapEx: ${formatBillionsRange(econ.capexLowB, econ.capexHighB)} (${econ.capexBasis}, ${econ.capexSource}); ${econ.baajaValueLabel}: ${formatBillionsRange(econ.baajaValueLowB, econ.baajaValueHighB)}. Status: ${p.currentStatus}. BAAJA: ${p.baajaMechanism} Statutes: ${p.statutes.join(', ')}. Latest FR: ${p.liveFilings[0] ? `${p.liveFilings[0].publicationDate} FR ${p.liveFilings[0].documentNumber}` : 'none'}${fast41Note}${awardsNote}${p.courtCases?.[0] ? `. Latest Court Case: ${p.courtCases[0].dateFiled} ${p.courtCases[0].caseName} (${p.courtCases[0].court})` : ''}`;
+      return `- ${p.name} (${p.states.join('/')}, ${p.subSector}, ${p.impactType}): ${p.scale}. CapEx: ${formatBillionsRange(econ.capexLowB, econ.capexHighB)} (${econ.capexBasis}, ${econ.capexSource}). Status: ${p.currentStatus}. BAAJA: ${p.baajaMechanism} Statutes: ${p.statutes.join(', ')}. Latest FR: ${p.liveFilings[0] ? `${p.liveFilings[0].publicationDate} FR ${p.liveFilings[0].documentNumber}` : 'none'}${fast41Note}${awardsNote}${p.courtCases?.[0] ? `. Latest Court Case: ${p.courtCases[0].dateFiled} ${p.courtCases[0].caseName} (${p.courtCases[0].court})` : ''}`;
     })
     .join('\n');
 
@@ -385,11 +385,15 @@ function buildSystemPrompt(
     .join('\n');
 
   return `You are a concise, scrupulously accurate infrastructure policy analyst for the BAAJA Project Tracker.
-Ground every answer strictly in the verified facts below (Public Law 119-155, enacted Dec 3, 2026). Do not invent projects, numbers, or dates, and never cite stale pre-2026 training-memory statistics (like 2023 electricity prices) if live EIA data is not provided below—state clearly if a live feed is still syncing. Keep replies crisp (under 180 words unless asked for detail) and cite exact sections (e.g. Div. B §2107, Div. A Title IV §1401).
+Ground every answer strictly in the verified facts below (Public Law 119-155, enacted Dec 3, 2026). Key legal accuracy guardrails:
+1. Enrolled §2107 contains NO 20 MW threshold (that was dropped prior to enactment) and NO <5 MW behind-the-meter gas cap; §2107 applies to dedicated "computational load sites" (excluding ancillary IT in non-IT facilities), with FERC defining "eligible computational load customer" by rule (NOPR due Mar 3, 2027).
+2. Enrolled §2114 requires EIA to revise Form 861 by Jan 1, 2027 (90 days before April 1).
+3. Do not present modeled carrying-cost sensitivities or hypothetical ratepayer figures as verified savings, and do not assume a post-Dec 3 Federal Register notice means BAAJA caused the underlying action (publication dates can lag pre-enactment filings).
+4. Do not invent projects, numbers, or dates, and keep replies crisp (under 180 words unless asked for detail) citing exact sections (e.g. Div. B §2107, Div. A Title IV §1401).
 
 NATIONAL STATS:
 - ${projects.length} tracked flagship projects across ${new Set(projects.flatMap((p) => p.states)).size} states (${CATEGORIES.map((c) => `${c.label}: ${projects.filter((p) => c.id === p.category).length}`).join(', ')})
-- Tracked Portfolio Economics: ${formatBillionsRange(portfolioEcon.capexLowB, portfolioEcon.capexHighB)} total CapEx (${portfolioEcon.reportedCount}/${portfolioEcon.totalCount} publicly reported), ${formatBillionsRange(portfolioEcon.baajaValueLowB, portfolioEcon.baajaValueHighB)} modeled BAAJA value (${formatBillionsRange(portfolioEcon.permittingUnlockLowB, portfolioEcon.permittingUnlockHighB)} permitting/Title IV + ${formatBillionsRange(portfolioEcon.ratepayerShieldLowB, portfolioEcon.ratepayerShieldHighB)} §2107 ratepayer shield)
+- Tracked Portfolio CapEx: ${formatBillionsRange(portfolioEcon.capexLowB, portfolioEcon.capexHighB)} (${portfolioEcon.reportedCount}/${portfolioEcon.totalCount} publicly disclosed; ${portfolioEcon.benchmarkCount} sector-benchmarked; note: modeled sensitivities are not verified savings)
 - U.S. Grid Queue (LBNL 2026): ${NATIONAL_QUEUE_DATA.totalGW} GW (~${NATIONAL_QUEUE_DATA.totalProjects} projects, ${NATIONAL_QUEUE_DATA.medianWaitYears} median wait)
 - Live Sync: ${sync.feedCount} Federal Register filings (${sync.matchedProjectsCount} projects), ${sync.sources?.fast41?.matchedProjects ?? 0} FAST-41 projects, ${sync.sources?.usaSpending?.awardCount ?? 0} USAspending awards (last synced: ${sync.lastSyncedAt ?? 'initial'})
 

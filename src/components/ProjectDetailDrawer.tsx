@@ -227,12 +227,12 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                 </div>
               </div>
 
-              {/* Economic & BAAJA Value Estimate */}
+              {/* Project CapEx & Illustrative Sensitivity */}
               {economics && (
                 <div className="rounded-xl bg-[#FAFAF8] border border-[#ECEAE4] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#8A8E94]">
-                      Economic &amp; BAAJA Value Estimate
+                      Project CapEx &amp; Modeled Context
                     </h3>
                     <button
                       type="button"
@@ -255,7 +255,7 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                             <div className="space-y-1.5 text-[11px] leading-relaxed">
                               <div className="font-semibold text-[#111315]">
                                 {economics.capexBasis === 'reported'
-                                  ? 'Publicly Reported CapEx'
+                                  ? 'Publicly Disclosed CapEx'
                                   : 'Federal Sector Benchmark CapEx'}
                               </div>
                               <p className="text-[#575B61]">
@@ -272,15 +272,15 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                         </HoverExplain>
                       </div>
                       <div className="text-[10.5px] text-[#666A70] mt-0.5">
-                        {economics.capexBasis === 'reported' ? 'Reported' : 'Benchmarked'}
+                        {economics.capexBasis === 'reported' ? 'Disclosed' : 'Benchmarked'}
                       </div>
                     </div>
 
                     <div className="border-l border-[#ECEAE4] pl-3">
                       <div className="text-[11px] text-[#8A8E94]">
                         {project.impactType === 'new-rules'
-                          ? 'Ratepayer Shield'
-                          : 'BAAJA Value'}
+                          ? '§2107 Tariff Rule'
+                          : 'Delay Sensitivity'}
                       </div>
                       <div
                         className={`font-mono-tabular text-sm font-semibold mt-0.5 ${
@@ -304,20 +304,22 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                             </div>
                           }
                         >
-                          {formatBillionsRange(
-                            economics.baajaValueLowB,
-                            economics.baajaValueHighB
-                          )}
+                          {project.impactType === 'new-rules'
+                            ? 'Pending rule'
+                            : project.impactType === 'benchmark'
+                            ? 'Baseline'
+                            : formatBillionsRange(
+                                economics.baajaValueLowB,
+                                economics.baajaValueHighB
+                              )}
                         </HoverExplain>
                       </div>
                       <div className="text-[10.5px] text-[#666A70] mt-0.5 leading-tight">
-                        {economics.estimatedYearsSaved
-                          ? `${economics.estimatedYearsSaved[0]}–${economics.estimatedYearsSaved[1]} yrs saved`
-                          : project.impactType === 'new-rules'
-                          ? '§2107 grid cost'
-                          : project.impactType === 'protected'
-                          ? 'Title IV shield'
-                          : '2026 baseline'}
+                        {project.impactType === 'new-rules'
+                          ? 'NOPR Mar 3, 2027'
+                          : project.impactType === 'benchmark'
+                          ? 'Pre-BAAJA 2026'
+                          : 'Modeled · not verified'}
                       </div>
                     </div>
 
@@ -508,6 +510,12 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                       : 'Monitored via cron'}
                   </span>
                 </div>
+                {project.liveFilings.length > 0 && (
+                  <p className="text-[11px] text-[#8A8E94] leading-snug">
+                    Publication dates can lag underlying filings (e.g., pre-enactment actions
+                    published in Dec 2026). Listing a notice does not imply BAAJA caused it.
+                  </p>
+                )}
 
                 {project.liveFilings.length === 0 ? (
                   <p className="text-xs text-[#666A70] bg-[#F8F8F6] border border-[#ECEBE6] rounded-xl p-3.5">
@@ -516,15 +524,28 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                   </p>
                 ) : (
                   <div className="divide-y divide-[#EFECE6] border border-[#ECEBE6] rounded-xl overflow-hidden">
-                    {project.liveFilings.map((filing) => (
+                    {project.liveFilings.map((filing) => {
+                      const isPreBaaja = filing.publicationDate < '2026-12-03';
+                      return (
                       <div
                         key={filing.documentNumber}
                         className="p-3.5 bg-white hover:bg-[#FAFAF8] transition-colors group"
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px] text-[#666A70]">
-                          <span className="font-mono-tabular font-medium text-[#111315]">
-                            {filing.publicationDate}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono-tabular font-medium text-[#111315]">
+                              {filing.publicationDate}
+                            </span>
+                            <span
+                              className={`font-mono-tabular text-[10px] px-1.5 py-0.5 rounded ${
+                                isPreBaaja
+                                  ? 'bg-[#F3F2EE] text-[#666A70]'
+                                  : 'bg-[#0F766E]/[0.08] text-[#0F766E]'
+                              }`}
+                            >
+                              {isPreBaaja ? 'Pre-BAAJA' : 'Published post-Dec 3'}
+                            </span>
+                          </div>
                           <CopyButton
                             value={`FR ${filing.documentNumber}`}
                             label={`FR ${filing.documentNumber}`}
@@ -554,7 +575,8 @@ export const ProjectDetailDrawer: React.FC<ProjectDetailDrawerProps> = ({
                           </a>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -151,13 +151,17 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
               <HoverExplain
                 side="bottom"
                 align="left"
-                widthClass="w-80"
+                widthClass="w-76"
                 content={
                   <div className="space-y-2 text-[11px] leading-relaxed">
                     <div className="font-semibold text-[#111315]">
-                      {stateName} Tracked Economics ({stateEcon.reportedCount}/
-                      {stateEcon.totalCount} reported)
+                      {stateName} Tracked CapEx ({stateEcon.reportedCount}/
+                      {stateEcon.totalCount} disclosed)
                     </div>
+                    <p className="text-[#575B61]">
+                      Combined publicly disclosed CapEx plus federal sector benchmarks for
+                      undisclosed projects in {stateName}.
+                    </p>
                     <div className="space-y-1 pt-1.5 border-t border-[#EFECE6]">
                       <div className="flex justify-between">
                         <span className="text-[#575B61]">Total CapEx</span>
@@ -165,29 +169,7 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
                           {formatBillionsRange(stateEcon.capexLowB, stateEcon.capexHighB)}
                         </span>
                       </div>
-                      {stateEcon.permittingUnlockHighB > 0 && (
-                        <div className="flex justify-between">
-                          <span className="text-[#575B61]">Permitting / Title IV unlock</span>
-                          <span className="font-mono-tabular font-medium text-[#0F766E]">
-                            {formatBillionsRange(
-                              stateEcon.permittingUnlockLowB,
-                              stateEcon.permittingUnlockHighB
-                            )}
-                          </span>
-                        </div>
-                      )}
-                      {stateEcon.ratepayerShieldHighB > 0 && (
-                        <div className="flex justify-between">
-                          <span className="text-[#575B61]">§2107 ratepayer shield</span>
-                          <span className="font-mono-tabular font-medium text-[#B45309]">
-                            {formatBillionsRange(
-                              stateEcon.ratepayerShieldLowB,
-                              stateEcon.ratepayerShieldHighB
-                            )}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex justify-between pt-1 border-t border-[#EFECE6]">
+                      <div className="flex justify-between">
                         <span className="text-[#575B61]">Est. construction jobs</span>
                         <span className="font-mono-tabular font-medium text-[#111315]">
                           {formatJobsRange(
@@ -203,12 +185,6 @@ export const StateSummaryPanel: React.FC<StateSummaryPanelProps> = ({
               >
                 <span className="font-mono-tabular text-[11px] text-[#575B61]">
                   · {formatBillionsRange(stateEcon.capexLowB, stateEcon.capexHighB)} CapEx
-                  {stateEcon.baajaValueHighB > 0 && (
-                    <span className="text-[#0F766E]">
-                      {' '}
-                      ({formatBillionsRange(stateEcon.baajaValueLowB, stateEcon.baajaValueHighB)} est. BAAJA)
-                    </span>
-                  )}
                 </span>
               </HoverExplain>
             )}

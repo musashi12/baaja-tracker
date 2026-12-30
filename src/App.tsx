@@ -91,6 +91,7 @@ function formatRelativeSync(iso: string | null): string {
 export default function App() {
   const initialUrl = useMemo(() => readUrlState(), []);
   const [data, setData] = useState<DashboardPayload>(() => getFallbackDashboard());
+  const [isDashboardLoading, setIsDashboardLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>(initialUrl.tab);
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | 'all'>(
     initialUrl.category
@@ -161,6 +162,9 @@ export default function App() {
       })
       .catch(() => {
         // Fallback catalog remains rendered cleanly if API is unreachable
+      })
+      .finally(() => {
+        if (active) setIsDashboardLoading(false);
       });
     return () => {
       active = false;
@@ -212,13 +216,37 @@ export default function App() {
     return s.size;
   }, [data.projects]);
 
-  const daysToNextDeadline = useMemo(() => {
-    const target = new Date('2027-01-15T12:00:00Z');
-    const now = new Date(
-      Date.UTC(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0, 0)
+  const nextDeadline = useMemo(() => {
+    const nowUtc = Date.UTC(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate(),
+      12,
+      0,
+      0
     );
-    return Math.max(0, Math.round((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
-  }, [today]);
+    const dated = data.milestones
+      .filter((m) => /^\d{4}-\d{2}-\d{2}$/.test(m.date) && m.status !== 'enacted')
+      .map((m) => {
+        const target = new Date(`${m.date}T12:00:00Z`).getTime();
+        const days = Math.round((target - nowUtc) / (1000 * 60 * 60 * 24));
+        return { milestone: m, days };
+      })
+      .filter((x) => x.days >= 0)
+      .sort((a, b) => a.days - b.days);
+
+    return (
+      dated[0] ?? {
+        milestone: {
+          dateLabel: 'Jan 1, 2027',
+          title: 'EIA Form 861 Revision',
+          agency: 'EIA',
+          section: 'Div. B, §2114',
+        },
+        days: 0,
+      }
+    );
+  }, [data.milestones, today]);
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -354,11 +382,12 @@ export default function App() {
     [filteredProjects]
   );
 
-  const syncDotStatus = data.sync.isSyncing
-    ? 'syncing'
-    : data.sync.lastSyncedAt
-    ? 'live'
-    : 'fallback';
+  const syncDotStatus =
+    isDashboardLoading || data.sync.isSyncing
+      ? 'syncing'
+      : data.sync.lastSyncedAt
+      ? 'live'
+      : 'fallback';
 
   const renderSortIcon = (col: SortColumn) => {
     if (sortCol !== col) {
@@ -461,7 +490,9 @@ export default function App() {
               >
                 <StatusDot status={syncDotStatus} />
                 <span className="hidden lg:inline">
-                  {data.sync.isSyncing
+                  {isDashboardLoading
+                    ? 'Loading live sync…'
+                    : data.sync.isSyncing
                     ? 'Syncing…'
                     : formatRelativeSync(data.sync.lastSyncedAt)}
                 </span>
@@ -603,7 +634,7 @@ export default function App() {
                   </div>
                   <div className="text-xs text-[#666A70] mt-0.5">
                     Tracked CapEx ({portfolioEconomics.reportedCount}/
-                    {portfolioEconomics.totalCount} reported)
+                    {portfolioEconomics.totalCount} disclosed)
                   </div>
                 </div>
                 <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
@@ -611,73 +642,37 @@ export default function App() {
                     <HoverExplain
                       side="bottom"
                       align="center"
-                      widthClass="w-84"
+                      widthClass="w-80"
                       content={
-                        <div className="space-y-2.5 text-[11.5px] leading-relaxed">
+                        <div className="space-y-2 text-[11.5px] leading-relaxed">
                           <div className="font-semibold text-[#111315]">
-                            How Est. BAAJA Value Is Calculated
+                            Enacted Judicial Review Limit (Title I)
                           </div>
                           <p className="text-[#575B61]">
-                            Conservative two-layer estimate of economic value attributable to
-                            P.L. 119-155—separate from total project CapEx:
+                            Public Law 119-155 caps federal permit challenges at 150 days in
+                            appellate courts (limited to prior commenters) and defaults to
+                            remand-without-vacatur with a 180-day agency cure period.
                           </p>
-                          <div className="pt-2 border-t border-[#EFECE6] space-y-2">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <span className="text-[#111315] font-medium">
-                                Permitting &amp; Title IV unlock
-                              </span>
-                              <span className="font-mono-tabular font-semibold text-[#0F766E]">
-                                {formatBillionsRange(
-                                  portfolioEconomics.permittingUnlockLowB,
-                                  portfolioEconomics.permittingUnlockHighB
-                                )}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-[#666A70] -mt-1">
-                              1.0–2.5 yrs saved × 5–7%/yr carrying cost (OMB Circular A-94)
-                              for accelerated reviews; 3–6% vacatur stay-avoidance for Title
-                              IV protected permits.
-                            </p>
-
-                            <div className="flex items-baseline justify-between gap-2 pt-1">
-                              <span className="text-[#111315] font-medium">
-                                §2107 ratepayer cost shielded
-                              </span>
-                              <span className="font-mono-tabular font-semibold text-[#B45309]">
-                                {formatBillionsRange(
-                                  portfolioEconomics.ratepayerShieldLowB,
-                                  portfolioEconomics.ratepayerShieldHighB
-                                )}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-[#666A70] -mt-1">
-                              Large (&gt;20 MW) AI load MW × $150k–$350k/MW of grid upgrade
-                              costs kept off residential bills.
-                            </p>
-                          </div>
-                          <div className="pt-2 border-t border-[#EFECE6] text-[10.5px] text-[#8A8E94]">
-                            2026 baseline benchmarks are assigned $0 incremental unlock.
+                          <div className="pt-1.5 border-t border-[#EFECE6] text-[10.5px] text-[#8A8E94]">
+                            Effective immediately upon enactment (Dec 3, 2026).
                           </div>
                         </div>
                       }
                     >
-                      {formatBillionsRange(
-                        portfolioEconomics.baajaValueLowB,
-                        portfolioEconomics.baajaValueHighB
-                      )}
+                      150 days
                     </HoverExplain>
                   </div>
                   <div className="text-xs text-[#666A70] mt-0.5">
-                    Est. BAAJA value · 150d cap
+                    Statutory litigation cap (Title I)
                   </div>
                 </div>
                 <div className="sm:border-l sm:border-[#EFECE6] sm:pl-6">
                   <div className="font-mono-tabular text-2xl font-semibold text-[#111315] tracking-tight">
-                    Jan 15, 2027
+                    {nextDeadline.milestone.dateLabel}
                   </div>
                   <div className="text-xs text-[#666A70] mt-0.5">
-                    Next FERC deadline (
-                    <AnimatedNumber value={daysToNextDeadline} />
+                    {nextDeadline.milestone.agency} · {nextDeadline.milestone.section} (
+                    <AnimatedNumber value={nextDeadline.days} />
                     d)
                   </div>
                 </div>
@@ -917,7 +912,7 @@ export default function App() {
                               onClick={() => toggleSort('value')}
                               className="group/th inline-flex items-center gap-1 ml-auto hover:text-[#111315] transition-colors cursor-pointer"
                             >
-                              <span>Est. CapEx / Value</span>
+                              <span>Disclosed CapEx</span>
                               {renderSortIcon('value')}
                             </button>
                           </th>
@@ -1000,39 +995,20 @@ export default function App() {
                                         </span>
                                         <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded bg-[#F5F4F0] text-[#575B61] shrink-0">
                                           {econ.capexBasis === 'reported'
-                                            ? 'Reported'
+                                            ? 'Disclosed'
                                             : 'Benchmarked'}
                                         </span>
                                       </div>
-                                      <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-[#EFECE6]">
-                                        <div>
-                                          <div className="text-[10px] text-[#8A8E94]">
-                                            Project CapEx
-                                          </div>
-                                          <div className="font-mono-tabular font-semibold text-[#111315]">
-                                            {formatBillionsRange(
-                                              econ.capexLowB,
-                                              econ.capexHighB
-                                            )}
-                                          </div>
+                                      <div className="pt-1.5 border-t border-[#EFECE6]">
+                                        <div className="text-[10px] text-[#8A8E94]">
+                                          Project CapEx ({econ.capexSource})
                                         </div>
-                                        <div>
-                                          <div className="text-[10px] text-[#8A8E94]">
-                                            {econ.baajaValueLabel}
-                                          </div>
-                                          <div className="font-mono-tabular font-semibold text-[#0F766E]">
-                                            {formatBillionsRange(
-                                              econ.baajaValueLowB,
-                                              econ.baajaValueHighB
-                                            )}
-                                          </div>
+                                        <div className="font-mono-tabular text-xs font-semibold text-[#111315] mt-0.5">
+                                          {formatBillionsRange(
+                                            econ.capexLowB,
+                                            econ.capexHighB
+                                          )}
                                         </div>
-                                      </div>
-                                      <div className="text-[#575B61]">
-                                        <span className="font-medium text-[#111315]">
-                                          Source:{' '}
-                                        </span>
-                                        {econ.capexSource}
                                       </div>
                                       <p className="text-[#575B61] pt-1.5 border-t border-[#EFECE6]">
                                         {econ.methodologyNote}
@@ -1057,13 +1033,10 @@ export default function App() {
                                     <div className="font-mono-tabular text-xs font-medium text-[#111315]">
                                       {formatBillionsRange(econ.capexLowB, econ.capexHighB)}
                                     </div>
-                                    <div className="font-mono-tabular text-[11px] text-[#0F766E] mt-0.5">
-                                      {econ.baajaValueHighB > 0
-                                        ? `+${formatBillionsRange(
-                                            econ.baajaValueLowB,
-                                            econ.baajaValueHighB
-                                          )}`
-                                        : 'Baseline'}
+                                    <div className="text-[10.5px] text-[#8A8E94] mt-0.5">
+                                      {econ.capexBasis === 'reported'
+                                        ? 'Disclosed'
+                                        : 'Benchmarked'}
                                     </div>
                                   </div>
                                 </HoverExplain>
@@ -1137,6 +1110,7 @@ export default function App() {
                   feed={data.feed}
                   projects={data.projects}
                   sync={data.sync}
+                  isLoading={isDashboardLoading}
                   onSyncNow={handleSyncNow}
                   onSelectProject={(proj) => setSelectedProjectId(proj.id)}
                 />

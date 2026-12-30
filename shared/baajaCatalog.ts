@@ -232,7 +232,7 @@ export const IMPACT_META: Record<
     shortLabel: 'New Cost Rules',
     color: '#D97706',
     description:
-      'Large AI/computational loads face mandatory embedded + incremental transmission pricing, upfront guarantees, EIA load tracking, and BTM <5 MW gas limits.',
+      'Computational load sites face FERC embedded + incremental transmission pricing (scope set by FERC rule), a retail no-subsidy floor with upfront financial assurances (FPA §229), and EIA Form 861 reporting (§2114).',
   },
   benchmark: {
     label: '2026 Permitting Benchmark',
@@ -309,12 +309,12 @@ export const STATUTES: Record<string, StatuteRef> = {
   },
   'divB-2107': {
     id: 'divB-2107',
-    citation: 'Div. B, §§2107 & 2114',
+    citation: 'Div. B, §§2107, 2114 & 2117',
     division: 'Division B (ENR)',
-    title: 'Data Center (>20 MW) Ratepayer Protection & Load Reporting',
+    title: 'Computational Load Ratepayer Protection & EIA Form 861 Reporting',
     summary:
-      'Mandates embedded + incremental transmission pricing and upfront guarantees for large computational loads (>20 MW) interconnecting on/after Dec 3, 2026, caps BTM gas sales at <5 MW, creates a DOE Community Assistance Program (§2117), and directs EIA load tracking (§2114).',
-    effectiveTiming: 'FERC NPRM due Mar 3, 2027',
+      'Directs FERC (within 90 days) to revise its 1994 pricing policy and propose embedded + incremental transmission rates for eligible computational load customers (defined by FERC rule—no statutory MW cutoff in enrolled law), adds FPA §229 prohibiting retail cost-shifting with upfront financial assurances and state open seasons, requires EIA Form 861 revision by Jan 1, 2027 (§2114), and creates a DOE Data Center Community Assistance Program (§2117).',
+    effectiveTiming: 'EIA Form 861 due Jan 1, 2027; FERC NPRM due Mar 3, 2027',
   },
   'divB-2110': {
     id: 'divB-2110',
@@ -1148,12 +1148,12 @@ export const PROJECTS_CATALOG: ProjectRecord[] = [
     registryProgram: 'FERC Docket',
     currentStatus: 'Operational & expanding multi-GW West Texas compute cluster',
     impactType: 'new-rules',
-    impactSummary: 'Mandates §2114 EIA AI-load tracking and caps BTM gas power sales at <5 MW.',
+    impactSummary: 'Subject to §2114 EIA Form 861 reporting and §2107(b) state retail cost-allocation authority.',
     baajaMechanism:
-      'While ERCOT sits outside most FERC wholesale tariff jurisdiction, §2114 mandates EIA tracking of AI/data center electricity demand nationwide, and BAAJA’s <5 MW cap on behind-the-meter gas plant sales reshapes off-grid campus power.',
+      'While ERCOT sits largely outside FERC interstate wholesale tariff jurisdiction, §2114 mandates EIA Form 861 reporting for computational load sites nationwide (revision due Jan 1, 2027), and §2107(b) (new FPA §229) establishes a prospective retail no-subsidy floor, financial assurances, and explicit state open-season authority.',
     beforeAfter: {
-      before: 'Minimal federal visibility into AI load growth and few federal guardrails on BTM gas sales.',
-      after: 'Mandatory EIA load disclosure (§2114) and <5 MW behind-the-meter gas power sale cap.',
+      before: 'No separate federal Form 861 reporting class for computational load sites and fragmented retail cost-allocation rules.',
+      after: 'Dedicated EIA Form 861 computational-load reporting (§2114) and FPA §229 retail ratepayer-protection & state open-season authority.',
     },
     statutes: ['divB-2107', 'divB-2110'],
     sourceLabel: 'BPC & CleanView',
@@ -1708,6 +1708,17 @@ export const ROLLOUT_MILESTONES: RolloutMilestone[] = [
       'FERC Chairman Laura V. Swett appointed Michael Haddad as BAAJA Implementation Advisor and launched BAAJA@ferc.gov to collect stakeholder rulemaking priorities.',
   },
   {
+    id: 'm-eia-2114',
+    date: '2027-01-01',
+    dateLabel: 'Jan 1, 2027',
+    title: 'EIA Form 861 Revision for Computational Load Sites',
+    agency: 'EIA',
+    section: 'Div. B, §2114',
+    status: 'upcoming',
+    description:
+      'Statutory deadline (90 days before the first April 1 after enactment) for the EIA Administrator to revise Form 861 to separately collect data on computational load sites.',
+  },
+  {
     id: 'm-ferc-comments',
     date: '2027-01-15',
     dateLabel: 'Jan 15, 2027',
@@ -1722,34 +1733,34 @@ export const ROLLOUT_MILESTONES: RolloutMilestone[] = [
     id: 'm-ferc-2107',
     date: '2027-03-03',
     dateLabel: 'Mar 3, 2027',
-    title: 'FERC Proposed Rule: Data Center (>20 MW) Transmission Pricing',
+    title: 'FERC Proposed Rule: Computational Load Transmission Pricing',
     agency: 'FERC',
     section: 'Div. B, §2107',
     status: 'upcoming',
     description:
-      'Statutory 90-day deadline to revise the 1994 pricing policy so large computational loads pay embedded plus incremental grid-upgrade costs.',
+      'Statutory 90-day deadline to revise the 1994 transmission pricing policy statement and issue a NOPR requiring embedded plus incremental transmission rates for FERC-defined eligible computational load customers (final rule due 1 year after NOPR).',
   },
   {
     id: 'm-ferc-tx',
     date: '2027-06-01',
     dateLabel: 'Jun 1, 2027',
-    title: 'FERC Transmission Rules & Agency-Wide NEPA Procedure Updates',
-    agency: 'FERC · CEQ · Federal Agencies',
-    section: 'Div. A Title I & Div. B §§2101, 2103',
+    title: 'FERC Transmission Rules, DOE Community Toolkit & NEPA Updates',
+    agency: 'FERC · DOE · CEQ · Agencies',
+    section: 'Div. A Title I & Div. B §§2101, 2103, 2117',
     status: 'upcoming',
     description:
-      '180-day statutory deadline for federal agencies to update NEPA implementing procedures and for FERC to issue regional/interregional transmission planning and FPA §216 backstop siting rules.',
+      '180-day statutory deadline for agencies to update NEPA rules, FERC to issue transmission planning and FPA §216 backstop siting rules, and DOE to launch the Data Center Community Assistance Program & Toolkit (§2117).',
   },
   {
     id: 'm-agency-180',
     date: '2027-06-03',
     dateLabel: 'Mid-2027',
-    title: 'FPISC Transparency Tracker, EIA AI-Load Surveys & Geothermal Office',
-    agency: 'FPISC · DOI · EIA',
-    section: 'Title I & §§2114, 2224',
+    title: 'FPISC Transparency Tracker & Geothermal Office Rollout',
+    agency: 'FPISC · DOI',
+    section: 'Title I & §2224',
     status: 'upcoming',
     description:
-      'Rolling 180-day deadlines covering Permitting Dashboard overdue-review tracking, EIA data center electricity surveys, and the Geothermal Ombudsman/Gold Book.',
+      'Rolling 180-day deadlines covering Permitting Dashboard overdue-review tracking and the DOI Geothermal Ombudsman and Gold Book.',
   },
   {
     id: 'm-ferc-2028',

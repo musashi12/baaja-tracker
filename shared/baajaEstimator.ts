@@ -85,13 +85,13 @@ export const SECTOR_OPTIONS: SelectorOption<EstimatorSector>[] = [
   },
   {
     id: 'data-center-large',
-    label: 'Data Center (>20 MW)',
-    shortHint: 'Hyperscale / AI campuses',
+    label: 'Data Center / AI Campus',
+    shortHint: 'Dedicated computational load site (§2107)',
   },
   {
     id: 'data-center-small',
-    label: 'Data Center (≤20 MW)',
-    shortHint: 'Enterprise / edge loads',
+    label: 'Ancillary / On-Prem IT',
+    shortHint: 'Computing ancillary to non-IT facility (excluded)',
   },
   {
     id: 'nuclear',
@@ -278,41 +278,41 @@ const SECTOR_PROFILES: Record<EstimatorSector, SectorProfile> = {
     ],
   },
   'data-center-large': {
-    label: 'Large Computational / AI Data Center (>20 MW)',
+    label: 'Dedicated Computational Load / AI Data Center',
     relatedCategory: 'data-centers',
     baseStatutes: ['divB-2107', 'divB-2110', 'divA-t1'],
     baseBeforeMonths: 54,
     baseAfterMonths: 36,
-    baseBeforeLabel: '48–60 mos (queue backlog & tariff disputes)',
-    baseAfterLabel: '24–36 mos (FERC §2107 tariff & §2110 queue)',
+    baseBeforeLabel: 'Multi-year queue backlog & rate-case disputes',
+    baseAfterLabel: 'FERC §2107 NOPR (Mar 2027) & §2110 queue reform',
     baseNote:
-      'BAAJA does not eliminate permitting for >20 MW data centers. Instead, Division B §2107 imposes strict ratepayer-protection pricing, upfront credit guarantees, EIA load tracking, and a <5 MW cap on behind-the-meter gas sales while FERC reforms interconnection queues.',
+      'The enrolled §2107 contains no statutory MW cutoff—it applies to dedicated computational load sites (with FERC defining "eligible computational load customer" by rule) and adds FPA §229 retail no-subsidy rules, upfront financial assurances, and EIA Form 861 reporting (§2114).',
     defaultHeadline:
-      'New FERC cost-allocation rules (§2107) govern >20 MW data center interconnections.',
-    defaultNepaPathway: 'State/Local Siting + Mandatory FERC §2107 Pricing & Queue Rules',
+      'Dedicated computational load sites face §2107 cost-allocation rules and §2114 EIA Form 861 reporting.',
+    defaultNepaPathway: 'State/Local Siting + FERC §2107 Pricing & FPA §229 Retail Floor',
     defaultBadge: { label: 'New Cost Rules (§2107)', tone: 'amber' },
     nextDeadline: {
-      dateLabel: 'Mar 3, 2027',
-      label: 'FERC §2107 proposed rule on >20 MW data center transmission pricing',
+      dateLabel: 'Jan 1, 2027',
+      label: 'EIA Form 861 revision (§2114); FERC §2107 NOPR due Mar 3, 2027',
     },
     primaryRules: [
       {
-        title: 'Mandatory Embedded + Incremental Transmission Pricing',
+        title: 'Embedded + Incremental Transmission Pricing (FERC Scope)',
         detail:
-          'Division B §2107 requires >20 MW computational/AI loads interconnecting on or after Dec 3, 2026 to pay both embedded and incremental grid-upgrade costs with upfront guarantees.',
-        timing: 'FERC NPRM due Mar 3, 2027',
+          'Division B §2107(a) directs FERC (within 90 days) to revise its 1994 pricing policy and propose embedded + incremental transmission rates for eligible computational load customers (exact customer scope set by FERC rule—no 20 MW threshold in enrolled law).',
+        timing: 'FERC NOPR due Mar 3, 2027',
       },
       {
-        title: 'Behind-the-Meter Natural Gas Sales Cap (<5 MW)',
+        title: 'FPA §229 Retail No-Subsidy Floor & Financial Assurances',
         detail:
-          'Division B §2107 limits exempt behind-the-meter natural gas power sales arrangements for covered large computational loads to under 5 MW.',
-        timing: 'Immediate (Dec 3, 2026)',
+          'For computational load sites interconnecting on or after Dec 3, 2026, §2107(b) bars shifting retail incremental costs to other customers, requires continuing recovery on exit and upfront financial assurances, and confirms state open-season authority.',
+        timing: 'Prospective from Dec 3, 2026',
       },
       {
-        title: 'EIA Load Reporting & Community Assistance (§2114 / §2117)',
+        title: 'EIA Form 861 Revision & DOE Community Assistance (§2114 / §2117)',
         detail:
-          'Directs EIA to track large data center electricity demand (§2114) and establishes a DOE Community Assistance Program (§2117) alongside local siting.',
-        timing: 'Mid-2027 rollout',
+          '§2114 requires EIA to revise Form 861 by Jan 1, 2027 (90 days before April 1) to separately report computational load sites; §2117 directs DOE to launch a Community Assistance Program & Toolkit within 180 days.',
+        timing: 'Jan 1, 2027 (EIA) · Jun 1, 2027 (DOE)',
       },
       {
         title: 'Consolidated Interconnection & Transmission Planning',
@@ -323,29 +323,29 @@ const SECTOR_PROFILES: Record<EstimatorSector, SectorProfile> = {
     ],
   },
   'data-center-small': {
-    label: 'Data Center (≤20 MW)',
+    label: 'Ancillary / On-Prem Computing (Non-Data-Center Facility)',
     relatedCategory: 'data-centers',
     baseStatutes: ['divA-t1', 'divB-2110'],
     baseBeforeMonths: 30,
     baseAfterMonths: 18,
-    baseBeforeLabel: '24–36 mos (interconnection & federal review)',
-    baseAfterLabel: '12–24 mos (below §2107 threshold)',
+    baseBeforeLabel: 'Standard state/local utility interconnection',
+    baseAfterLabel: 'Excluded from §2107 computational load site definition',
     baseNote:
-      'Facilities at or below 20 MW fall outside Division B §2107’s mandatory >20 MW embedded-plus-incremental data center tariff mandate, while any federal permits remain subject to Title I NEPA caps.',
+      'Enrolled §2107(a)(2)(E)(ii) and FPA §229(a)(4)(B) explicitly exclude computing or data storage equipment that is ancillary to a facility whose primary purpose is another commercial or industrial activity (no MW cutoff appears in the enrolled text).',
     defaultHeadline:
-      'Below the §2107 20 MW threshold; standard NEPA caps and FERC queue reforms apply.',
-    defaultNepaPathway: 'Below §2107 Mandate · 1–2 Year NEPA Ceiling If Federal Permit Applies',
-    defaultBadge: { label: 'Below §2107 20 MW Cap', tone: 'neutral' },
+      'Ancillary computing inside non-IT facilities is excluded from §2107 computational load rules.',
+    defaultNepaPathway: 'Excluded from §2107 Definition · Standard NEPA Caps If Federal Permit Applies',
+    defaultBadge: { label: 'Excluded from §2107 Scope', tone: 'neutral' },
     nextDeadline: {
       dateLabel: 'Jun 2028',
       label: 'FERC consolidated interconnection queue & planning rule (§2110)',
     },
     primaryRules: [
       {
-        title: 'Outside §2107 >20 MW Ratepayer Surcharge Mandate',
+        title: 'Explicit Statutory Exclusion for Ancillary Computing',
         detail:
-          'Mandatory embedded + incremental transmission pricing and upfront §2107 guarantees target computational loads exceeding 20 MW.',
-        timing: 'Immediate threshold (Dec 3, 2026)',
+          'Enrolled §§2107 and 2114 exclude computing or data-storage equipment that is ancillary to a facility primarily conducting another commercial or industrial activity. (For standalone data centers, FERC will set eligibility scope by rule rather than a statutory MW threshold.)',
+        timing: 'Immediate definition (Dec 3, 2026)',
       },
       {
         title: '1-Year EA / 2-Year EIS Cap When Federal Nexus Exists',
@@ -833,7 +833,7 @@ export function evaluateBaajaProject(input: EstimatorInput): EstimatorResult {
       beforeMonths: 36,
       afterMonths: 9,
       note: isLargeDataCenter
-        ? 'Title I narrows judicial challenges to commenters filing within 150 days and defaults to remand-without-vacatur, but >20 MW data centers remain subject to FERC §2107 cost-allocation tariffs.'
+        ? 'Title I narrows judicial challenges to commenters filing within 150 days and defaults to remand-without-vacatur, while dedicated computational load sites remain subject to FERC §2107 cost-allocation rules and FPA §229.'
         : 'Title I restricts standing to prior commenters within 150 days in appellate courts and defaults to remand-without-vacatur (180-day agency cure) so procedural defects do not halt construction.',
     };
   }
@@ -848,14 +848,14 @@ export function evaluateBaajaProject(input: EstimatorInput): EstimatorResult {
     if (isLargeDataCenter) {
       badge = { label: 'Title IV Protected · §2107 Rules', tone: 'amber' };
       headline =
-        'Issued federal authorizations gain Title IV §1401 durability, but >20 MW grid interconnections face §2107 pricing.';
+        'Issued federal authorizations gain Title IV §1401 durability, while new computational load interconnections face §2107 pricing rules.';
       nepaPathway = 'Permit Already Issued (Title IV Shield) · §2107 Grid Rules Active';
       timelineComparison = {
         beforeLabel: '24–48 mos (revocation risk & tariff fights)',
         afterLabel: '12–24 mos (Title IV durability + §2107 compliance)',
         beforeMonths: 36,
         afterMonths: 18,
-        note: 'Title IV §1401 bars arbitrary revocation of validly issued federal permits, while §2107 still mandates embedded + incremental transmission pricing and upfront guarantees for >20 MW interconnections on or after Dec 3, 2026.',
+        note: 'Title IV §1401 bars arbitrary revocation of validly issued federal permits, while §2107(b) (FPA §229) prospectively applies retail no-subsidy and financial-assurance rules to computational load sites interconnecting on or after Dec 3, 2026 (state-approved pre-enactment arrangements remain in effect).',
       };
     } else {
       badge = { label: 'Permit Protected (Title IV)', tone: 'blue' };
@@ -878,14 +878,14 @@ export function evaluateBaajaProject(input: EstimatorInput): EstimatorResult {
     if (isLargeDataCenter) {
       badge = { label: 'NEPA Exempt · §2107 Cost Rules', tone: 'amber' };
       headline =
-        'DOE loan alone is NEPA-exempt (Title I), but >20 MW grid interconnection triggers §2107 pricing rules.';
+        'DOE loan alone is NEPA-exempt (Title I), while dedicated computational load interconnections remain subject to §2107 pricing rules.';
       nepaPathway = 'Statutory NEPA Exemption (DOE Loan Only) · §2107 Pricing Applies';
       timelineComparison = {
         beforeLabel: '48–60 mos (DOE NEPA + queue & tariff uncertainty)',
         afterLabel: '24–30 mos (no DOE NEPA · FERC §2107 compliance)',
         beforeMonths: 54,
         afterMonths: 27,
-        note: 'Title I removes federal NEPA triggered solely by a DOE loan or guarantee, yet >20 MW data centers must still satisfy FERC §2107 embedded + incremental transmission pricing and upfront guarantees.',
+        note: 'Title I removes federal NEPA triggered solely by a DOE loan or guarantee, while dedicated computational load sites interconnecting on/after Dec 3, 2026 remain subject to FERC §2107 transmission pricing (rule pending) and FPA §229 retail financial assurances.',
       };
     } else if (sector === 'nuclear') {
       badge = { label: 'DOE Loan NEPA Exempt + §1501', tone: 'teal' };
@@ -945,21 +945,21 @@ export function evaluateBaajaProject(input: EstimatorInput): EstimatorResult {
       rules.push(...profile.primaryRules, RULE_EXISTING_ROW_ESA);
       badge = { label: 'New Cost Rules (§2107)', tone: 'amber' };
       headline =
-        'Existing-ROW tie-ins ease federal land review, but >20 MW loads still face mandatory §2107 grid cost rules.';
-      nepaPathway = 'Streamlined ROW Tie-In · Mandatory FERC §2107 Cost Allocation';
+        'Existing-ROW tie-ins ease federal land review, while dedicated computational loads still face §2107 grid cost rules.';
+      nepaPathway = 'Streamlined ROW Tie-In · FERC §2107 & FPA §229 Cost Rules';
       timelineComparison = {
         beforeLabel: '48–60 mos (tie-in review & queue backlog)',
-        afterLabel: '24–34 mos (faster ROW · FERC §2107 tariff)',
+        afterLabel: '24–34 mos (faster ROW · FERC §2107 compliance)',
         beforeMonths: 54,
         afterMonths: 29,
-        note: 'Using an existing right-of-way streamlines federal land/ESA tie-in reviews, but does not exempt >20 MW computational loads from §2107 embedded + incremental transmission pricing or <5 MW BTM gas limits.',
+        note: 'Using an existing right-of-way streamlines federal land/ESA tie-in reviews, but does not exempt dedicated computational load sites from FERC §2107 transmission pricing or FPA §229 retail financial assurances.',
       };
     } else {
       rules.push(RULE_EXISTING_ROW_ESA, ...profile.primaryRules);
       const reducedAfter = Math.max(8, Math.round(profile.baseAfterMonths * 0.72));
       badge =
         sector === 'data-center-small'
-          ? { label: 'ROW Streamlined · Below §2107', tone: 'teal' }
+          ? { label: 'ROW Streamlined · Excluded from §2107', tone: 'teal' }
           : { label: 'ROW & CX Accelerated', tone: 'teal' };
       headline = `Operating within an existing right-of-way pairs ESA §7 / NHPA §106 streamlining with ${profile.label} reforms.`;
       nepaPathway = 'Qualifying ROW / Categorical Exclusion or 1-Year EA Ceiling';

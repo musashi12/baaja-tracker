@@ -91,12 +91,12 @@ describe('Transparent BAAJA Economic Value Model (shared/baajaEconomics.ts)', ()
       assert.equal(econ.estimatedYearsSaved, null);
       assert.equal(
         econ.baajaValueLabel,
-        'Pre-BAAJA baseline (no incremental unlock)'
+        'Pre-BAAJA baseline (no incremental estimate)'
       );
     }
   });
 
-  it('models positive, conservative, formula-exact BAAJA value for accelerated, protected, and new-rules projects', () => {
+  it('models conservative sensitivity for accelerated/protected projects and assigns $0 to pending §2107 rulemaking projects', () => {
     const accelerated = PROJECTS_CATALOG.filter((p) => p.impactType === 'accelerated');
     const protectedProjects = PROJECTS_CATALOG.filter((p) => p.impactType === 'protected');
     const newRules = PROJECTS_CATALOG.filter((p) => p.impactType === 'new-rules');
@@ -108,10 +108,16 @@ describe('Transparent BAAJA Economic Value Model (shared/baajaEconomics.ts)', ()
     for (const project of accelerated) {
       const econ = getProjectEconomics(project);
       assert.ok(econ.baajaValueLowB > 0 && econ.baajaValueHighB > 0);
-      assert.equal(econ.baajaValueLabel, 'Permitting acceleration value');
+      assert.equal(
+        econ.baajaValueLabel,
+        'Illustrative delay-cost sensitivity (modeled)'
+      );
       assert.ok(Array.isArray(econ.estimatedYearsSaved));
       const [yLow, yHigh] = econ.estimatedYearsSaved;
-      assert.ok(yLow >= 1.0 && yLow <= yHigh && yHigh <= 2.5, `Years saved out of conservative range for ${project.id}`);
+      assert.ok(
+        yLow >= 1.0 && yLow <= yHigh && yHigh <= 2.5,
+        `Years saved out of conservative range for ${project.id}`
+      );
       // Verify 5%–7% WACC carrying cost formula consistency
       const expectedLow = Math.round(econ.capexLowB * yLow * 0.05 * 1000) / 1000;
       const expectedHigh = Math.round(econ.capexHighB * yHigh * 0.07 * 1000) / 1000;
@@ -122,7 +128,10 @@ describe('Transparent BAAJA Economic Value Model (shared/baajaEconomics.ts)', ()
     for (const project of protectedProjects) {
       const econ = getProjectEconomics(project);
       assert.ok(econ.baajaValueLowB > 0 && econ.baajaValueHighB > 0);
-      assert.equal(econ.baajaValueLabel, 'Title IV permit-durability value');
+      assert.equal(
+        econ.baajaValueLabel,
+        'Illustrative Title IV halt-risk sensitivity (modeled)'
+      );
       assert.equal(econ.estimatedYearsSaved, null);
       // Verify 3%–6% Title IV durability formula
       const expectedLow = Math.round(econ.capexLowB * 0.03 * 1000) / 1000;
@@ -131,23 +140,17 @@ describe('Transparent BAAJA Economic Value Model (shared/baajaEconomics.ts)', ()
       assert.equal(econ.baajaValueHighB, expectedHigh);
     }
 
+    // §2107 rulemaking is still pending (NOPR due Mar 3, 2027) — strictly $0 fabricated savings
     for (const project of newRules) {
       const econ = getProjectEconomics(project);
-      assert.ok(econ.baajaValueLowB > 0 && econ.baajaValueHighB > 0);
-      assert.equal(econ.baajaValueLabel, 'Ratepayer cost shielded (§2107)');
+      assert.equal(econ.baajaValueLowB, 0);
+      assert.equal(econ.baajaValueHighB, 0);
+      assert.equal(
+        econ.baajaValueLabel,
+        'Pending FERC §2107 rulemaking (no dollar estimate)'
+      );
       assert.equal(econ.estimatedYearsSaved, null);
     }
-
-    // Spot-check §2107 ratepayer shield math on explicit MW/GW projects
-    const aligned = PROJECTS_CATALOG.find((p) => p.id === 'aligned-phoenix-pa')!;
-    const alignedEcon = getProjectEconomics(aligned);
-    assert.equal(alignedEcon.baajaValueLowB, 0.3); // 2,000 MW * $150k = $300M
-    assert.equal(alignedEcon.baajaValueHighB, 0.7); // 2,000 MW * $350k = $700M
-
-    const hyperion = PROJECTS_CATALOG.find((p) => p.id === 'meta-hyperion-louisiana')!;
-    const hyperionEcon = getProjectEconomics(hyperion);
-    assert.equal(hyperionEcon.baajaValueLowB, 0.75); // 5,000 MW * $150k = $750M
-    assert.equal(hyperionEcon.baajaValueHighB, 2.275); // 6,500 MW * $350k = $2.275B
   });
 
   it('aggregates PROJECTS_CATALOG to match exact sums and has >50% verified reported CapEx', () => {

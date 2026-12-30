@@ -513,8 +513,8 @@ describe('Exports Router & Formatting (CSV, JSON, RSS, Stats)', () => {
       syncStatus,
       new Date('2026-12-29T12:00:00Z')
     );
-    assert.equal(deterministic.nextStatutoryDeadline?.id, 'm-ferc-2107');
-    assert.equal(deterministic.daysUntilNextDeadline, 64);
+    assert.equal(deterministic.nextStatutoryDeadline?.id, 'm-eia-2114');
+    assert.equal(deterministic.daysUntilNextDeadline, 3);
   });
 
   it('answers state, statute, and deadline questions via handleChatQuery', async () => {
@@ -541,6 +541,6 @@ describe('Exports Router & Formatting (CSV, JSON, RSS, Stats)', () => {
       sampleFilings,
       syncStatus
     );
-    assert.ok(dlRes.reply.includes('Jan 15, 2027'));
+    assert.ok(dlRes.reply.includes('Jan 1, 2027'));
   });
 });

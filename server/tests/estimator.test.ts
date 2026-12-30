@@ -119,32 +119,38 @@ describe('BAAJA Permitting & Timeline Estimator (evaluateBaajaProject)', () => {
     assert.ok(res.timelineComparison.afterMonths <= 12);
   });
 
-  it('triggers divB-2107 cost-allocation rules for >20 MW data centers and distinguishes <=20 MW', () => {
-    const large = evaluateBaajaProject({
+  it('triggers divB-2107 cost-allocation rules for dedicated computational load sites and excludes ancillary IT (no 20 MW cutoff)', () => {
+    const dedicated = evaluateBaajaProject({
       sector: 'data-center-large',
       nexus: 'federal-permit',
       stage: 'pre-nepa',
     });
 
-    assert.ok(large.statuteIds.includes('divB-2107'));
-    assert.equal(large.badge.tone, 'amber');
-    assert.equal(large.relatedCategory, 'data-centers');
-    assert.equal(large.nextDeadline?.dateLabel, 'Mar 3, 2027');
+    assert.ok(dedicated.statuteIds.includes('divB-2107'));
+    assert.equal(dedicated.badge.tone, 'amber');
+    assert.equal(dedicated.relatedCategory, 'data-centers');
+    assert.equal(dedicated.nextDeadline?.dateLabel, 'Jan 1, 2027');
     assert.ok(
-      large.keyRules.some((r) => /embedded \+ incremental/i.test(`${r.title} ${r.detail}`))
+      dedicated.keyRules.some((r) =>
+        /embedded \+ incremental/i.test(`${r.title} ${r.detail}`)
+      )
     );
     assert.ok(
-      large.keyRules.some((r) => /5 MW/i.test(`${r.title} ${r.detail}`))
+      dedicated.keyRules.some((r) => /Form 861/i.test(`${r.title} ${r.detail}`))
+    );
+    assert.ok(
+      !dedicated.keyRules.some((r) => /5 MW/i.test(`${r.title} ${r.detail}`)),
+      'Enrolled §2107 must not claim a <5 MW BTM gas cap'
     );
 
-    const small = evaluateBaajaProject({
+    const ancillary = evaluateBaajaProject({
       sector: 'data-center-small',
       nexus: 'federal-permit',
       stage: 'pre-nepa',
     });
 
-    assert.ok(!small.statuteIds.includes('divB-2107'));
-    assert.match(small.headline, /20 MW/i);
+    assert.ok(!ancillary.statuteIds.includes('divB-2107'));
+    assert.match(ancillary.headline, /ancillary/i);
   });
 
   it('triggers divA-t5 uncontested NRC hearing elimination for nuclear projects', () => {

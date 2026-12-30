@@ -43,12 +43,12 @@ export interface MethodologyCitation {
 }
 
 export const ECONOMICS_METHODOLOGY_SUMMARY = {
-  title: 'Transparent Two-Layer BAAJA Economic Value Model',
+  title: 'Project CapEx & Illustrative Sensitivity Model',
   conservativePrinciple:
-    'Separates publicly disclosed project capital outlays from modeled BAAJA-attributable economic value using conservative federal WACC, permitting compression, and ratepayer cost-allocation benchmarks. Pre-BAAJA 2026 baseline projects are explicitly assigned $0 incremental BAAJA unlock.',
+    'Separates publicly disclosed project capital outlays (39/47 reported) from illustrative carrying-cost sensitivity ranges. Carrying-cost sensitivity is a modeled assumption—not verified savings. §2107 computational load sites and 2026 baseline projects are assigned $0 modeled dollar savings because FERC’s §2107 rulemaking is still pending.',
   carryingCostRateRange: [0.05, 0.07] as const,
   titleIVProtectionRateRange: [0.03, 0.06] as const,
-  section2107RatepayerShieldPerMwUsd: [150_000, 350_000] as const,
+  section2107RatepayerShieldPerMwUsd: [0, 0] as const,
   citations: [
     {
       name: 'NREL ATB (2024/2025)',
@@ -84,10 +84,10 @@ export const ECONOMICS_METHODOLOGY_SUMMARY = {
 };
 
 export const BAAJA_VALUE_LABELS: Record<ImpactType, string> = {
-  accelerated: 'Permitting acceleration value',
-  protected: 'Title IV permit-durability value',
-  'new-rules': 'Ratepayer cost shielded (§2107)',
-  benchmark: 'Pre-BAAJA baseline (no incremental unlock)',
+  accelerated: 'Illustrative delay-cost sensitivity (modeled)',
+  protected: 'Illustrative Title IV halt-risk sensitivity (modeled)',
+  'new-rules': 'Pending FERC §2107 rulemaking (no dollar estimate)',
+  benchmark: 'Pre-BAAJA baseline (no incremental estimate)',
 };
 
 interface ReportedCapexRecord {
@@ -719,19 +719,6 @@ function getAcceleratedYearsSaved(project: ProjectRecord): {
   };
 }
 
-function getSection2107LoadMw(project: ProjectRecord): {
-  mwLow: number;
-  mwHigh: number;
-  parsedFromScale: boolean;
-} {
-  const parsed = parseCapacityMw(project.scale);
-  if (parsed) {
-    return { mwLow: parsed[0], mwHigh: parsed[1], parsedFromScale: true };
-  }
-  // Conservative representative PJM backlog increment for multi-GW corridors without a single MW number
-  return { mwLow: 3000, mwHigh: 3000, parsedFromScale: false };
-}
-
 export function getProjectEconomics(project: ProjectRecord): ProjectEconomics {
   const reported = REPORTED_CAPEX[project.id];
   const benchmark = reported ? null : deriveBenchmarkCapex(project);
@@ -767,8 +754,6 @@ export function getProjectEconomics(project: ProjectRecord): ProjectEconomics {
 
   const [waccLow, waccHigh] = ECONOMICS_METHODOLOGY_SUMMARY.carryingCostRateRange;
   const [protLow, protHigh] = ECONOMICS_METHODOLOGY_SUMMARY.titleIVProtectionRateRange;
-  const [shieldLowUsd, shieldHighUsd] =
-    ECONOMICS_METHODOLOGY_SUMMARY.section2107RatepayerShieldPerMwUsd;
 
   switch (project.impactType) {
     case 'accelerated': {
@@ -776,7 +761,7 @@ export function getProjectEconomics(project: ProjectRecord): ProjectEconomics {
       estimatedYearsSaved = years;
       baajaValueLowB = round3(capexLowB * years[0] * waccLow);
       baajaValueHighB = round3(capexHighB * years[1] * waccHigh);
-      impactNote = `Modeled ${years[0].toFixed(1)}–${years[1].toFixed(1)} yrs saved via ${leverSummary} × 5%–7% annual OMB/WACC carrying cost.`;
+      impactNote = `Illustrative sensitivity (not verified savings): assumes ${years[0].toFixed(1)}–${years[1].toFixed(1)} yrs of avoided delay via ${leverSummary} × 5%–7% annual OMB/WACC carrying cost.`;
       break;
     }
     case 'protected': {
@@ -784,22 +769,17 @@ export function getProjectEconomics(project: ProjectRecord): ProjectEconomics {
       baajaValueLowB = round3(capexLowB * protLow);
       baajaValueHighB = round3(capexHighB * protHigh);
       impactNote =
-        'Modeled at 3%–6% of CapEx for avoided post-ROD revocation/vacatur construction-halt exposure under Title IV §1401.';
+        'Illustrative sensitivity (not verified savings): assumes 3%–6% of CapEx in avoided post-ROD revocation/vacatur halt exposure under Title IV §1401.';
       break;
     }
     case 'new-rules': {
       estimatedYearsSaved = null;
-      const { mwLow, mwHigh, parsedFromScale } = getSection2107LoadMw(project);
-      baajaValueLowB = round3((mwLow * shieldLowUsd) / 1e9);
-      baajaValueHighB = round3((mwHigh * shieldHighUsd) / 1e9);
-      const mwLabel =
-        mwLow === mwHigh
-          ? `${mwLow.toLocaleString()} MW`
-          : `${mwLow.toLocaleString()}–${mwHigh.toLocaleString()} MW`;
+      baajaValueLowB = 0;
+      baajaValueHighB = 0;
       const ercotQualifier = project.states.includes('TX')
-        ? ' (ERCOT sits outside FERC wholesale tariffs; models federalized large-load cost allocation alongside §2114 EIA tracking and <5 MW BTM gas limits)'
+        ? ' ERCOT sits largely outside FERC interstate wholesale tariff jurisdiction; state retail authority under FPA §229 and nationwide §2114 EIA Form 861 reporting apply.'
         : '';
-      impactNote = `Modeled ${mwLabel}${parsedFromScale ? '' : ' representative PJM backlog increment'} × $150k–$350k/MW of embedded + incremental grid upgrades shifted off residential ratepayers under §2107${ercotQualifier}.`;
+      impactNote = `No dollar savings claimed: FERC’s §2107 transmission pricing NOPR is due Mar 3, 2027 (final rule 1 year later) and FPA §229 retail cost allocation depends on state tariffs.${ercotQualifier}`;
       break;
     }
     case 'benchmark': {
@@ -807,7 +787,7 @@ export function getProjectEconomics(project: ProjectRecord): ProjectEconomics {
       baajaValueLowB = 0;
       baajaValueHighB = 0;
       impactNote =
-        'Energized or federally permitted in 2026 prior to BAAJA; assigned $0 incremental BAAJA value as a pre-reform baseline.';
+        'Energized or federally permitted in 2026 prior to BAAJA; assigned $0 incremental estimate as a pre-reform baseline.';
       break;
     }
     default: {

@@ -13,6 +13,7 @@ interface FederalFeedViewProps {
   feed: FederalFiling[];
   projects: EnrichedProject[];
   sync: SyncStatus;
+  isLoading?: boolean;
   onSyncNow: () => void;
   onSelectProject: (project: EnrichedProject) => void;
 }
@@ -33,6 +34,7 @@ export const FederalFeedView: React.FC<FederalFeedViewProps> = ({
   feed,
   projects,
   sync,
+  isLoading = false,
   onSyncNow,
   onSelectProject,
 }) => {
@@ -59,11 +61,16 @@ export const FederalFeedView: React.FC<FederalFeedViewProps> = ({
             Live Federal Register Filings
           </h2>
           <p className="text-sm text-[#666A70] mt-1">
-            Automatically synced every 6 hours from{' '}
+            Synced every 6 hours from{' '}
             <span className="font-mono-tabular text-xs text-[#111315]">
               federalregister.gov/api/v1
             </span>
-            {sync.lastSyncedAt && (
+            {isLoading ? (
+              <>
+                {' '}
+                · <TextShimmer className="text-xs">Loading live sync…</TextShimmer>
+              </>
+            ) : sync.lastSyncedAt ? (
               <>
                 {' '}
                 · Last sync{' '}
@@ -71,7 +78,11 @@ export const FederalFeedView: React.FC<FederalFeedViewProps> = ({
                   {new Date(sync.lastSyncedAt).toLocaleString()}
                 </span>
               </>
-            )}
+            ) : null}
+          </p>
+          <p className="text-[11px] text-[#8A8E94] mt-1">
+            Publication dates can lag underlying actions; appearing here does not imply
+            BAAJA caused the action.
           </p>
         </div>
 
@@ -137,6 +148,7 @@ export const FederalFeedView: React.FC<FederalFeedViewProps> = ({
             const matchedProj = item.matchedProjectId
               ? projectMap[item.matchedProjectId]
               : undefined;
+            const isPreBaaja = item.publicationDate < '2026-12-03';
 
             return (
               <div
@@ -148,6 +160,11 @@ export const FederalFeedView: React.FC<FederalFeedViewProps> = ({
                     <span className="font-mono-tabular font-medium text-[#111315]">
                       {item.publicationDate}
                     </span>
+                    {isPreBaaja && (
+                      <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded bg-[#F3F2EE] text-[#666A70]">
+                        Pre-BAAJA
+                      </span>
+                    )}
                     <span>·</span>
                     <span>{item.agency}</span>
                     <span>·</span>

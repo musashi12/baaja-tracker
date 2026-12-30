@@ -48,7 +48,7 @@ const QUICK_SCENARIOS: {
   },
   {
     id: 'ai-dc',
-    label: 'AI data center (>20 MW)',
+    label: 'AI / Data center campus',
     input: {
       sector: 'data-center-large',
       nexus: 'federal-permit',
@@ -169,13 +169,6 @@ const SECTOR_MATCH_KEYWORDS: Record<EstimatorSector, string[]> = {
   'gas-lng': ['lng', 'pipeline', 'gas'],
 };
 
-function formatDurationHuman(months: number): string {
-  if (months < 12) return `~${months} mo`;
-  const yrs = months / 12;
-  if (Number.isInteger(yrs)) return `~${yrs} ${yrs === 1 ? 'yr' : 'yrs'}`;
-  return `~${yrs.toFixed(1)} yrs`;
-}
-
 function selectMatchingProjects(
   projects: EnrichedProject[],
   input: EstimatorInput,
@@ -252,23 +245,22 @@ export const PermitEstimatorView: React.FC<PermitEstimatorViewProps> = ({
   );
 
   const tone = TONE_STYLES[result.badge.tone];
-  const maxMonths = Math.max(
-    result.timelineComparison.beforeMonths,
-    result.timelineComparison.afterMonths,
-    48
-  );
-  const beforePct = Math.min(
-    100,
-    Math.max(10, (result.timelineComparison.beforeMonths / maxMonths) * 100)
-  );
-  const afterPct = Math.min(
-    100,
-    Math.max(10, (result.timelineComparison.afterMonths / maxMonths) * 100)
-  );
-  const monthsSaved = Math.max(
-    0,
-    result.timelineComparison.beforeMonths - result.timelineComparison.afterMonths
-  );
+  const statutoryLimitSummary = useMemo(() => {
+    if (nexus === 'doe-loan-only') return 'NEPA exempt (DOE loan)';
+    if (nexus === 'issued-permit' || stage === 'permitted') return 'Title IV §1401 shield';
+    if (stage === 'litigation') return '180-day remand cure';
+    if (sector === 'data-center-large') return 'FERC NOPR Mar 3, 2027';
+    if (sector === 'data-center-small') return 'Excluded from §2107';
+    if (
+      nexus === 'existing-row' &&
+      (sector === 'transmission-interstate' || sector === 'transmission-reconductor')
+    ) {
+      return '§2102 NEPA/NHPA excl.';
+    }
+    if (sector === 'transmission-reconductor') return '§2102 ROW exclusion';
+    if (sector === 'transit') return '§1102 ≤20% NEPA excl.';
+    return '1-yr EA / 2-yr EIS cap';
+  }, [sector, nexus, stage]);
 
   const selectedSectorLabel =
     SECTOR_OPTIONS.find((o) => o.id === sector)?.label ?? sector;
@@ -507,97 +499,65 @@ export const PermitEstimatorView: React.FC<PermitEstimatorViewProps> = ({
                 {result.headline}
               </motion.h3>
 
-              {/* 3 Big Scannable Takeaways */}
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[#ECEAE4]">
+              {/* 3 Strictly Factual Statutory Takeaways */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-[#ECEAE4]">
                 <div>
                   <div className="text-[11px] text-[#8A8E94]">Review pathway</div>
                   <div className="text-xs sm:text-sm font-medium text-[#111315] mt-0.5 leading-snug">
                     {result.nepaPathway}
                   </div>
                 </div>
-                <div className="border-l border-[#ECEAE4] pl-4">
-                  <div className="text-[11px] text-[#8A8E94]">Est. time saved</div>
+                <div className="sm:border-l sm:border-[#ECEAE4] sm:pl-4">
+                  <div className="text-[11px] text-[#8A8E94]">Enacted statutory rule</div>
                   <div
-                    className="font-mono-tabular text-sm sm:text-base font-semibold mt-0.5"
-                    style={{ color: monthsSaved > 0 ? tone.bar : '#111315' }}
+                    className="font-mono-tabular text-sm font-semibold mt-0.5"
+                    style={{ color: tone.bar }}
                   >
-                    {monthsSaved > 0
-                      ? `${formatDurationHuman(monthsSaved)} faster`
-                      : 'No cap change'}
+                    {statutoryLimitSummary}
                   </div>
                 </div>
-                <div className="border-l border-[#ECEAE4] pl-4">
+                <div className="sm:border-l sm:border-[#ECEAE4] sm:pl-4">
                   <div className="text-[11px] text-[#8A8E94]">Lawsuit window</div>
-                  <div className="font-mono-tabular text-sm sm:text-base font-semibold text-[#111315] mt-0.5">
+                  <div className="font-mono-tabular text-sm font-semibold text-[#111315] mt-0.5">
                     150 days max
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Clean Visual Before vs. Under BAAJA Timeline */}
-            <div className="p-6 border-b border-[#EFECE6] space-y-4">
-              <div className="flex items-baseline justify-between gap-2">
+            {/* Honest Statutory Ceiling vs. Historical Context (No Unverified Savings Claims) */}
+            <div className="p-6 border-b border-[#EFECE6] space-y-3.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h4 className="text-xs font-semibold text-[#111315]">
-                  Typical timeline comparison
+                  Statutory benchmark vs. historical context
                 </h4>
-                <span className="font-mono-tabular text-[11px] text-[#8A8E94]">
-                  Indicative federal review &amp; court risk
+                <span className="font-mono-tabular text-[10.5px] text-[#8A8E94]">
+                  Enacted ceilings, not guaranteed dates
                 </span>
               </div>
 
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-3 text-xs">
-                    <span className="text-[#666A70]">
-                      Before BAAJA{' '}
-                      <span className="text-[#8A8E94]">
-                        ({result.timelineComparison.beforeLabel})
-                      </span>
-                    </span>
-                    <span className="font-mono-tabular font-semibold text-[#575B61] shrink-0">
-                      {formatDurationHuman(result.timelineComparison.beforeMonths)}
-                    </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-xl bg-[#F8F8F6] border border-[#ECEBE6] space-y-1">
+                  <div className="text-[11px] font-medium text-[#8A8E94]">
+                    Pre-BAAJA historical range
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-[#F3F2EE] overflow-hidden">
-                    <motion.div
-                      initial={false}
-                      animate={{ width: `${beforePct}%` }}
-                      transition={MOTION.smooth}
-                      className="h-full rounded-full bg-[#CFCBC2]"
-                    />
+                  <div className="text-xs font-medium text-[#4B5056] leading-snug">
+                    {result.timelineComparison.beforeLabel}
                   </div>
                 </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-3 text-xs">
-                    <span className="font-medium text-[#111315]">
-                      Under BAAJA{' '}
-                      <span className="font-normal text-[#666A70]">
-                        ({result.timelineComparison.afterLabel})
-                      </span>
-                    </span>
-                    <span
-                      className="font-mono-tabular font-semibold shrink-0"
-                      style={{ color: tone.bar }}
-                    >
-                      {formatDurationHuman(result.timelineComparison.afterMonths)}
-                    </span>
+                <div className="p-3.5 rounded-xl bg-[#0F766E]/[0.045] border border-[#0F766E]/20 space-y-1">
+                  <div className="text-[11px] font-medium text-[#0F766E]">
+                    Under enacted P.L. 119-155
                   </div>
-                  <div className="h-2.5 w-full rounded-full bg-[#F3F2EE] overflow-hidden">
-                    <motion.div
-                      initial={false}
-                      animate={{ width: `${afterPct}%` }}
-                      transition={MOTION.smooth}
-                      className="h-full rounded-full"
-                      style={{ backgroundColor: tone.bar }}
-                    />
+                  <div className="text-xs font-medium text-[#111315] leading-snug">
+                    {result.timelineComparison.afterLabel}
                   </div>
                 </div>
               </div>
 
               <p className="text-xs text-[#666A70] leading-relaxed">
-                {result.timelineComparison.note}
+                {result.timelineComparison.note} Actual completion times still depend on
+                agency capacity, state/local permits, and site-specific studies.
               </p>
             </div>
 
