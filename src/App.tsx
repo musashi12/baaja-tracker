@@ -912,7 +912,7 @@ export default function App() {
                               onClick={() => toggleSort('value')}
                               className="group/th inline-flex items-center gap-1 ml-auto hover:text-[#111315] transition-colors cursor-pointer"
                             >
-                              <span>Disclosed CapEx</span>
+                              <span>CapEx</span>
                               {renderSortIcon('value')}
                             </button>
                           </th>

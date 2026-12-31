@@ -228,11 +228,11 @@ export const IMPACT_META: Record<
       'Holds issued federal permits or RODs; Title IV §1401 bars arbitrary federal revocation and remand-without-vacatur prevents procedural shutdowns.',
   },
   'new-rules': {
-    label: 'New Cost Rules (§2107)',
-    shortLabel: 'New Cost Rules',
+    label: 'Potential §2107 Cost Rules',
+    shortLabel: 'Potential §2107 Rules',
     color: '#D97706',
     description:
-      'Computational load sites face FERC embedded + incremental transmission pricing (scope set by FERC rule), a retail no-subsidy floor with upfront financial assurances (FPA §229), and EIA Form 861 reporting (§2114).',
+      'Computational load sites may be covered by FERC embedded + incremental transmission pricing once FERC defines eligible customers by rule (NOPR due Mar 3, 2027), alongside prospective FPA §229 retail rules and §2114 EIA Form 861 reporting.',
   },
   benchmark: {
     label: '2026 Permitting Benchmark',
@@ -1047,12 +1047,12 @@ export const PROJECTS_CATALOG: ProjectRecord[] = [
     registryProgram: 'FERC Docket',
     currentStatus: 'Under construction in FERC-jurisdictional MISO territory',
     impactType: 'new-rules',
-    impactSummary: 'Section 2107 requires full absorption of MISO grid upgrades & upfront collateral.',
+    impactSummary: 'May be covered by §2107 MISO transmission pricing & FPA §229 financial assurances.',
     baajaMechanism:
-      'New large-load interconnections on or after Dec 3, 2026 in FERC-regulated MISO must pay embedded plus incremental transmission upgrade costs under §2107, shielding residential ratepayers while unlocking §2117 community assistance.',
+      'Dedicated computational load sites interconnecting on or after Dec 3, 2026 in FERC-jurisdictional MISO may be covered by §2107 embedded + incremental transmission pricing once FERC defines eligible customers by rule (NOPR due Mar 3, 2027); pre-enactment state-approved retail arrangements remain in effect under FPA §229(f)(2).',
     beforeAfter: {
       before: 'Utilities could socialize portions of multi-billion-dollar grid upgrades across regional rates.',
-      after: 'Section 2107 bars residential cross-subsidies and requires upfront guarantees; FERC NPRM due Mar 3, 2027.',
+      after: 'May be covered by §2107 transmission pricing (pending FERC rule) and prospective FPA §229 retail no-subsidy rules.',
     },
     statutes: ['divB-2107', 'divB-2110', 'divB-2101'],
     sourceLabel: 'FERC & Grid Strategies',
@@ -1072,12 +1072,12 @@ export const PROJECTS_CATALOG: ProjectRecord[] = [
     registryProgram: 'FERC Docket',
     currentStatus: 'Under construction near industrial/nuclear PJM hub',
     impactType: 'new-rules',
-    impactSummary: 'Subject to FERC §2107 "and" transmission pricing & PJM cost shields.',
+    impactSummary: 'May be covered by FERC §2107 "and" transmission pricing & PJM cost-allocation rules.',
     baajaMechanism:
-      'Inside PJM—where capacity prices surged on data center demand—§2107 directs FERC to revise its 1994 pricing policy so large computational loads pay both embedded and incremental grid-upgrade costs.',
+      'Inside PJM, this computational load site may be covered by §2107(a) once FERC defines "eligible computational load customer" by rule (NOPR due Mar 3, 2027) to require embedded plus incremental transmission rates; prospective retail interconnections also fall under FPA §229.',
     beforeAfter: {
       before: 'Legacy 1994 FERC "or" pricing policy limited charging both embedded and incremental costs.',
-      after: 'Section 2107 authorizes "and" pricing plus upfront guarantees, shielding PJM ratepayers.',
+      after: 'May be covered by §2107 "and" pricing once FERC sets eligibility rules, plus prospective FPA §229 retail assurances.',
     },
     statutes: ['divB-2107', 'divB-2102', 'divB-2110'],
     sourceLabel: 'FERC §2107 Implementation',
@@ -1098,12 +1098,12 @@ export const PROJECTS_CATALOG: ProjectRecord[] = [
     docketOrId: 'ER27-126',
     currentStatus: 'Multi-GW builds expanding under strict AEP Schedule DCT & PJM filings',
     impactType: 'new-rules',
-    impactSummary: 'Federalizes AEP-style upfront collateral & §2107 incremental pricing across PJM.',
+    impactSummary: 'New interconnections may be covered by §2107 pricing & §2114 EIA Form 861 reporting.',
     baajaMechanism:
-      'Central Ohio’s multi-GW AI buildout pioneered dedicated data center tariffs; BAAJA Div. B §2107 codifies that model nationwide via embedded + incremental transmission pricing, upfront financial guarantees, and §2114 EIA load tracking.',
+      'Central Ohio’s multi-GW buildout operates under AEP Schedule DCT; future computational load interconnections in PJM may be covered by FERC §2107(a) embedded + incremental transmission pricing once FERC defines eligible customers by rule, while pre-enactment state-approved retail arrangements remain in effect under FPA §229(f)(2).',
     beforeAfter: {
-      before: 'Ratepayer protections relied on piecemeal state utility commission tariffs.',
-      after: 'Section 2107 establishes binding federal cost-allocation rules across FERC-jurisdictional PJM.',
+      before: 'Ratepayer protections relied on state utility commission tariffs such as AEP Schedule DCT.',
+      after: 'Future interconnections may be covered by federal §2107 pricing (pending FERC rule) alongside nationwide §2114 Form 861 reporting.',
     },
     statutes: ['divB-2107', 'divB-2110', 'divB-2102'],
     sourceLabel: 'FERC Docket ER27-126 & PJM',
@@ -1123,12 +1123,12 @@ export const PROJECTS_CATALOG: ProjectRecord[] = [
     registryProgram: 'FERC Docket',
     currentStatus: 'Severe PJM transmission congestion slowing new gigawatt expansions',
     impactType: 'new-rules',
-    impactSummary: 'Pairs §2107 household cost shields with §2102 NEPA-exempt line reconductoring.',
+    impactSummary: 'New expansions may be covered by §2107 pricing; existing-ROW lines gain §2102 exclusions.',
     baajaMechanism:
-      'BAAJA acts as a two-sided lever in Northern Virginia: §2107 blocks shifting new data center upgrade costs onto PJM households, while §2102 exempts existing-ROW reconductoring from NEPA to relieve congested lines faster.',
+      'In Northern Virginia’s PJM corridor, new computational load interconnections may be covered by §2107(a) embedded + incremental transmission pricing once FERC defines eligible customers by rule and by prospective FPA §229 retail rules, while §2102 provides NEPA exclusions for existing-ROW reconductoring.',
     beforeAfter: {
       before: 'PJM backlog slowed interconnections while rising transmission costs sparked ratepayer backlash.',
-      after: 'Post-Dec 3 connections pay incremental costs (§2107); existing-ROW upgrades skip NEPA (§2102).',
+      after: 'New interconnections may be covered by §2107 pricing (pending FERC rule); existing-ROW upgrades gain §2102 NEPA exclusions.',
     },
     statutes: ['divB-2107', 'divB-2102', 'divB-2110'],
     sourceLabel: 'FERC & Foley Hoag',
@@ -1148,12 +1148,12 @@ export const PROJECTS_CATALOG: ProjectRecord[] = [
     registryProgram: 'FERC Docket',
     currentStatus: 'Operational & expanding multi-GW West Texas compute cluster',
     impactType: 'new-rules',
-    impactSummary: 'Subject to §2114 EIA Form 861 reporting and §2107(b) state retail cost-allocation authority.',
+    impactSummary: 'May be covered by §2114 EIA Form 861 reporting & prospective FPA §229 state retail rules.',
     baajaMechanism:
-      'While ERCOT sits largely outside FERC interstate wholesale tariff jurisdiction, §2114 mandates EIA Form 861 reporting for computational load sites nationwide (revision due Jan 1, 2027), and §2107(b) (new FPA §229) establishes a prospective retail no-subsidy floor, financial assurances, and explicit state open-season authority.',
+      'While ERCOT sits largely outside FERC interstate wholesale tariff jurisdiction, computational load sites nationwide are targeted by §2114 EIA Form 861 reporting (revision due Jan 1, 2027), and post-Dec 3, 2026 retail expansions may be covered by FPA §229 state retail no-subsidy and open-season provisions (pre-enactment state-approved arrangements remain in effect).',
     beforeAfter: {
       before: 'No separate federal Form 861 reporting class for computational load sites and fragmented retail cost-allocation rules.',
-      after: 'Dedicated EIA Form 861 computational-load reporting (§2114) and FPA §229 retail ratepayer-protection & state open-season authority.',
+      after: 'Dedicated EIA Form 861 reporting (§2114) and prospective FPA §229 state retail authority for new interconnections.',
     },
     statutes: ['divB-2107', 'divB-2110'],
     sourceLabel: 'BPC & CleanView',

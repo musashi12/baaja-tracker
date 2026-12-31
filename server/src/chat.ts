@@ -329,7 +329,7 @@ function buildGroundedReply(
       (p) => `• **${p.name}** (${p.states.join(', ')} · *${IMPACT_META[p.impactType].shortLabel}*): ${p.impactSummary}`
     );
     parts.push(
-      `${parts.length > 0 ? 'Key affected projects:' : 'Top matching projects under BAAJA:'}\n${projLines.join('\n')}`
+      `${parts.length > 0 ? 'Tracked projects that may be affected (eligibility pending agency rules where noted):' : 'Top matching tracked projects:'}\n${projLines.join('\n')}`
     );
   }
 
@@ -414,7 +414,7 @@ function buildSystemPrompt(
 
   return `You are a concise, scrupulously accurate infrastructure policy analyst for the BAAJA Project Tracker.
 Ground every answer strictly in the verified facts below (Public Law 119-155, enacted Dec 3, 2026). Key legal accuracy guardrails:
-1. Enrolled §2107 contains NO 20 MW threshold (that was dropped prior to enactment) and NO <5 MW behind-the-meter gas cap; §2107 applies to dedicated "computational load sites" (excluding ancillary IT in non-IT facilities), with FERC defining "eligible computational load customer" by rule (NOPR due Mar 3, 2027).
+1. Enrolled §2107 contains NO 20 MW threshold (that was dropped prior to enactment) and NO <5 MW behind-the-meter gas cap; §2107 applies to dedicated "computational load sites" (excluding ancillary IT in non-IT facilities), and FERC must still define "eligible computational load customer" by rule or order (NOPR due Mar 3, 2027). Therefore, NEVER say specific data centers (e.g., Meta Hyperion, Aligned Project Phoenix, Central Ohio, Northern Virginia, or Stargate) "will be covered" or "are covered" by FERC §2107(a)—always say they "may be covered" depending on FERC's eligibility rule, interconnection timing, and whether pre-enactment state-approved retail arrangements remain in effect under FPA §229(f)(2).
 2. Enrolled §2114 requires EIA to revise Form 861 by Jan 1, 2027 (90 days before April 1).
 3. Do not present modeled carrying-cost sensitivities or hypothetical ratepayer figures as verified savings, and do not assume a post-Dec 3 Federal Register notice means BAAJA caused the underlying action (publication dates can lag pre-enactment filings).
 4. Do not invent projects, numbers, or dates, and keep replies crisp (under 180 words unless asked for detail) citing exact sections (e.g. Div. B §2107, Div. A Title IV §1401).

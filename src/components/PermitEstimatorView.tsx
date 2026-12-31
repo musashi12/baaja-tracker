@@ -523,40 +523,9 @@ export const PermitEstimatorView: React.FC<PermitEstimatorViewProps> = ({
                   </div>
                 </div>
               </div>
-            </div>
-
-            {/* Honest Statutory Ceiling vs. Historical Context (No Unverified Savings Claims) */}
-            <div className="p-6 border-b border-[#EFECE6] space-y-3.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4 className="text-xs font-semibold text-[#111315]">
-                  Statutory benchmark vs. historical context
-                </h4>
-                <span className="font-mono-tabular text-[10.5px] text-[#8A8E94]">
-                  Enacted ceilings, not guaranteed dates
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-[#F8F8F6] border border-[#ECEBE6] space-y-1">
-                  <div className="text-[11px] font-medium text-[#8A8E94]">
-                    Pre-BAAJA historical range
-                  </div>
-                  <div className="text-xs font-medium text-[#4B5056] leading-snug">
-                    {result.timelineComparison.beforeLabel}
-                  </div>
-                </div>
-                <div className="p-3.5 rounded-xl bg-[#0F766E]/[0.045] border border-[#0F766E]/20 space-y-1">
-                  <div className="text-[11px] font-medium text-[#0F766E]">
-                    Under enacted P.L. 119-155
-                  </div>
-                  <div className="text-xs font-medium text-[#111315] leading-snug">
-                    {result.timelineComparison.afterLabel}
-                  </div>
-                </div>
-              </div>
 
               <p className="text-xs text-[#666A70] leading-relaxed">
-                {result.timelineComparison.note} Actual completion times still depend on
+                {result.timelineComparison.note} Actual project timelines still depend on
                 agency capacity, state/local permits, and site-specific studies.
               </p>
             </div>
