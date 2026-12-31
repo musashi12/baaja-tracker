@@ -445,7 +445,7 @@ export const AiChatDrawer: React.FC<AiChatDrawerProps> = ({
       suggestions.push(`Compare ${firstProj.name} before & after BAAJA`);
     }
     suggestions.push('What are the next FERC deadlines?');
-    suggestions.push('Which states have the most accelerated projects?');
+    suggestions.push('Which states have the most potential-acceleration projects?');
     return suggestions.slice(0, 2);
   }, [messages]);
 

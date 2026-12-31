@@ -517,15 +517,36 @@ describe('Exports Router & Formatting (CSV, JSON, RSS, Stats)', () => {
     assert.equal(deterministic.daysUntilNextDeadline, 3);
   });
 
-  it('answers state, statute, and deadline questions via handleChatQuery', async () => {
+  it('answers state, statute, and deadline questions via handleChatQuery without unrelated citations', async () => {
+    const nuclearPermitFiling: FederalFiling = {
+      documentNumber: '2026-77701',
+      title: 'Nuclear Regulatory Commission Construction Permit Availability and Containment Review',
+      type: 'Notice',
+      publicationDate: '2026-12-22',
+      agency: 'Nuclear Regulatory Commission',
+      htmlUrl: 'https://www.federalregister.gov/d/2026-77701',
+      abstract: 'Reactor permit availability notice.',
+      matchedProjectId: 'terrapower-natrium',
+      matchedProjectName: 'TerraPower Natrium Reactor',
+    };
+    const feedWithNuclear = [...sampleFilings, nuclearPermitFiling];
+
     const dcRes = await handleChatQuery(
       [{ role: 'user', content: 'How does Section 2107 affect AI data centers?' }],
       enrichedProjects,
-      sampleFilings,
+      feedWithNuclear,
       syncStatus
     );
     assert.ok(dcRes.reply.includes('2107'));
     assert.ok(dcRes.matchedProjects.length >= 1);
+    assert.equal(
+      dcRes.matchedFilings.some((f) => f.documentNumber === '2026-77701'),
+      false,
+      'Data-center chat answer must not attach unrelated nuclear reactor permit filings'
+    );
+
+    assert.equal(IMPACT_META.accelerated.label, 'Potential acceleration');
+    assert.equal(IMPACT_META.accelerated.shortLabel, 'Potential acceleration');
 
     const txRes = await handleChatQuery(
       [{ role: 'user', content: 'What projects are in Texas?' }],

@@ -29,53 +29,52 @@ function isFercCommentMilestone(m: RolloutMilestone): boolean {
 
 interface MilestoneMatchRule {
   agencies: string[];
-  keywords: string[];
-  requireKeyword?: boolean;
+  requiredPhrases: string[];
 }
 
-function getMilestoneRule(m: RolloutMilestone): MilestoneMatchRule {
+/**
+ * Strict, high-precision rulemaking matcher for statutory milestones.
+ * Never attaches individual project dockets/withdrawals or generic pre-enactment notices;
+ * only links post-enactment Federal Register notices explicitly naming the BAAJA rulemaking.
+ */
+function getMilestoneRule(m: RolloutMilestone): MilestoneMatchRule | null {
   switch (m.id) {
     case 'm-intro':
     case 'm-passed':
       return {
         agencies: [],
-        keywords: ['baaja', '119-155', 'h.r. 2347', 'affordability and jobs'],
-        requireKeyword: true,
+        requiredPhrases: [
+          'bipartisan american affordability',
+          'public law 119-155',
+          '119-155',
+          'h.r. 2347',
+        ],
+      };
+    case 'm-eia-2114':
+      return {
+        agencies: ['energy information', 'energy department'],
+        requiredPhrases: ['form 861', 'eia-861', 'computational load', 'section 2114'],
       };
     case 'm-ferc-advisor':
-      return {
-        agencies: ['federal energy regulatory', 'ferc'],
-        keywords: ['baaja', 'advisor', 'implementation', 'notice of inquiry', 'stakeholder'],
-        requireKeyword: true,
-      };
     case 'm-ferc-comment':
     case 'm-ferc-comments':
       return {
         agencies: ['federal energy regulatory', 'ferc'],
-        keywords: [
+        requiredPhrases: [
           'baaja',
-          'comment',
-          'notice of inquiry',
-          'technical conference',
-          'rulemaking',
-          'implementation',
-          'prioritization',
+          '119-155',
+          'bipartisan american affordability',
+          'baaja@ferc.gov',
         ],
-        requireKeyword: true,
       };
     case 'm-ferc-2107':
       return {
         agencies: ['federal energy regulatory', 'ferc'],
-        keywords: [
-          '2107',
-          'data center',
-          'large load',
-          'computational',
-          'pricing',
-          'cost allocation',
-          'rate',
-          'tariff',
-          'transmission',
+        requiredPhrases: [
+          'computational load',
+          '1994 transmission pricing',
+          'section 2107',
+          'section 229',
         ],
       };
     case 'm-ferc-tx':
@@ -83,100 +82,44 @@ function getMilestoneRule(m: RolloutMilestone): MilestoneMatchRule {
         agencies: [
           'federal energy regulatory',
           'ferc',
-          'environmental protection',
           'council on environmental quality',
           'ceq',
           'energy department',
-          'land management',
         ],
-        keywords: [
-          'nepa',
-          'national environmental policy',
-          'environmental impact',
-          'categorical exclusion',
-          'transmission',
-          'siting',
-          'backstop',
-          'corridor',
-          '2101',
-          '2103',
-          'permitting',
+        requiredPhrases: [
+          'section 2101',
+          'section 2103',
+          'section 2117',
+          'data center community assistance',
+          'nepa implementing procedures',
+          'baaja',
+          '119-155',
         ],
-        requireKeyword: true,
       };
     case 'm-agency-180':
       return {
-        agencies: [
-          'land management',
-          'interior',
-          'permitting improvement',
-          'energy information',
-          'energy department',
+        agencies: ['permitting improvement', 'land management', 'interior'],
+        requiredPhrases: [
+          'geothermal gold book',
+          'geothermal ombudsman',
+          'fast-41 transparency',
+          'section 2224',
+          'baaja',
+          '119-155',
         ],
-        keywords: [
-          'geothermal',
-          'fast-41',
-          'permitting dashboard',
-          'transparency',
-          'eia',
-          'data center',
-          'electricity survey',
-          'load',
-          'right-of-way',
-          'leasing',
-        ],
-        requireKeyword: true,
       };
     case 'm-ferc-2028':
       return {
         agencies: ['federal energy regulatory', 'ferc'],
-        keywords: [
-          'interconnection',
-          'queue',
-          '2106',
-          '2110',
-          'planning',
-          'generator',
-          'transmission',
+        requiredPhrases: [
+          'consolidated planning process',
+          'section 2106',
+          'section 2110',
+          'section 228',
         ],
-        requireKeyword: true,
       };
-    case 'm-oversight':
-      return {
-        agencies: [
-          'council on environmental quality',
-          'permitting improvement',
-          'environmental protection',
-        ],
-        keywords: ['nepa', 'fast-41', 'oversight', 'permitting', 'environmental review', 'report'],
-        requireKeyword: true,
-      };
-    default: {
-      const agencyLower = m.agency.toLowerCase();
-      const agencies: string[] = [];
-      if (agencyLower.includes('ferc')) agencies.push('federal energy regulatory', 'ferc');
-      if (agencyLower.includes('epa')) agencies.push('environmental protection');
-      if (agencyLower.includes('ceq')) agencies.push('council on environmental quality');
-      if (agencyLower.includes('doi') || agencyLower.includes('blm')) {
-        agencies.push('land management', 'interior');
-      }
-      if (agencyLower.includes('doe') || agencyLower.includes('eia')) {
-        agencies.push('energy department', 'energy information');
-      }
-      if (agencyLower.includes('nrc')) agencies.push('nuclear regulatory');
-      if (agencyLower.includes('fpisc')) agencies.push('permitting improvement');
-      const text = `${m.title} ${m.description}`.toLowerCase();
-      const keywords = [
-        'transmission',
-        'interconnection',
-        'nepa',
-        'geothermal',
-        'data center',
-        'permitting',
-        'baaja',
-      ].filter((kw) => text.includes(kw));
-      return { agencies, keywords, requireKeyword: keywords.length > 0 };
-    }
+    default:
+      return null;
   }
 }
 
@@ -186,40 +129,36 @@ function matchFilingsForMilestone(
 ): FederalFiling[] {
   if (!feed || feed.length === 0) return [];
   const rule = getMilestoneRule(milestone);
-  const scored: { filing: FederalFiling; score: number }[] = [];
+  if (!rule) return [];
+
+  const matched: FederalFiling[] = [];
   const seen = new Set<string>();
 
   for (const filing of feed) {
     if (seen.has(filing.documentNumber)) continue;
-    const agencyText = filing.agency.toLowerCase();
-    const contentText = `${filing.title} ${filing.abstract ?? ''}`.toLowerCase();
+    // Never attach pre-enactment notices or individual project-specific dockets/withdrawals
+    if (filing.publicationDate < '2026-12-03') continue;
+    if (filing.matchedProjectId) continue;
 
+    const agencyText = filing.agency.toLowerCase();
     const agencyMatch =
       rule.agencies.length === 0 ||
       rule.agencies.some((a) => agencyText.includes(a));
     if (!agencyMatch) continue;
 
-    let keywordHits = 0;
-    for (const kw of rule.keywords) {
-      if (contentText.includes(kw)) {
-        keywordHits += 1;
-      }
-    }
+    const contentText = `${filing.title} ${filing.abstract ?? ''}`.toLowerCase();
+    const phraseHit = rule.requiredPhrases.some((phrase) =>
+      contentText.includes(phrase)
+    );
+    if (!phraseHit) continue;
 
-    if (rule.requireKeyword && keywordHits === 0) continue;
-    if (rule.agencies.length === 0 && keywordHits === 0) continue;
-
-    const score = (rule.agencies.length > 0 ? 2 : 0) + keywordHits * 5;
     seen.add(filing.documentNumber);
-    scored.push({ filing, score });
+    matched.push(filing);
   }
 
-  scored.sort((a, b) => {
-    if (b.score !== a.score) return b.score - a.score;
-    return b.filing.publicationDate.localeCompare(a.filing.publicationDate);
-  });
-
-  return scored.slice(0, 2).map((s) => s.filing);
+  return matched
+    .sort((a, b) => b.publicationDate.localeCompare(a.publicationDate))
+    .slice(0, 2);
 }
 
 function getCountdown(targetIso: string, today: Date): string | null {

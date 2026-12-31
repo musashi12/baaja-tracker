@@ -82,12 +82,18 @@ function findRelevantContext(
     .split(/\s+/)
     .filter(
       (t) =>
-        t.length >= 2 &&
+        t.length >= 3 &&
         ![
           'the', 'and', 'for', 'how', 'what', 'which', 'are', 'does', 'under',
           'about', 'with', 'from', 'that', 'this', 'all', 'projects', 'baaja', 'bill',
+          'affect', 'impact', 'data', 'center', 'centers', 'energy', 'power', 'federal',
+          'project', 'new', 'act', 'law', 'section', 'rule', 'rules', 'most',
         ].includes(t)
     );
+
+  const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const hasWholeWord = (text: string, word: string) =>
+    new RegExp(`\\b${escapeRegex(word)}\\b`, 'i').test(text);
 
   const mentionedStates = new Set<string>();
   for (const [code, fullName] of Object.entries(STATE_NAMES)) {
@@ -147,7 +153,7 @@ function findRelevantContext(
       if (q.includes('benchmark') && p.impactType === 'benchmark') score += 6;
 
       for (const tok of tokens) {
-        if (hay.includes(tok)) score += 2;
+        if (hasWholeWord(hay, tok)) score += 2;
       }
 
       return { project: p, score };
@@ -156,17 +162,39 @@ function findRelevantContext(
     .sort((a, b) => b.score - a.score);
 
   const matchedProjectIds = new Set(scoredProjects.slice(0, 6).map((x) => x.project.id));
+  const explicitRulemakingPhrases = [
+    'baaja',
+    '119-155',
+    'h.r. 2347',
+    'fast-41',
+    'form 861',
+    'computational load',
+    'data center',
+    '2107',
+    '2101',
+    '2114',
+    '1501',
+    '1401',
+  ].filter((phrase) => q.includes(phrase));
+
+  // Strict filing attachment: only cite filings explicitly tied to the query's matched projects
+  // or directly naming the queried BAAJA statute/rulemaking phrase (never loose substring hits).
   const scoredFilings = feed
     .map((f) => {
       let score = 0;
-      const hay = `${f.title} ${f.agency} ${f.documentNumber} ${f.matchedProjectName ?? ''}`.toLowerCase();
-      if (f.matchedProjectId && matchedProjectIds.has(f.matchedProjectId)) score += 8;
-      for (const tok of tokens) {
-        if (hay.includes(tok)) score += 2;
+      const titleAndAbstract = `${f.title} ${f.abstract ?? ''}`.toLowerCase();
+      if (f.matchedProjectId && matchedProjectIds.has(f.matchedProjectId)) {
+        score += 10;
+      } else if (!f.matchedProjectId) {
+        for (const phrase of explicitRulemakingPhrases) {
+          if (hasWholeWord(titleAndAbstract, phrase)) {
+            score += 6;
+          }
+        }
       }
       return { filing: f, score };
     })
-    .filter((x) => x.score > 0)
+    .filter((x) => x.score >= 6)
     .sort((a, b) => b.score - a.score || b.filing.publicationDate.localeCompare(a.filing.publicationDate));
 
   return {
@@ -218,7 +246,7 @@ function buildGroundedReply(
       .map((b) => `${b.label}: **${b.gw} GW** (${b.yoy} YoY)`)
       .join(' · ');
     return {
-      reply: `**National Picture under BAAJA (${LAW_METADATA.publicLaw}):**\n\n• **Tracked Flagships:** ${projects.length} projects across ${uniqueStates} states — **${byImpact.accelerated}** accelerated, **${byImpact.protected}** permit-protected (Title IV), **${byImpact.newRules}** under §2107 data center cost rules, and **${byImpact.benchmark}** 2026 benchmarks.\n• **U.S. Grid Queue (Berkeley Lab 2026):** **${NATIONAL_QUEUE_DATA.totalGW.toLocaleString()} GW** (~${NATIONAL_QUEUE_DATA.totalProjects.toLocaleString()} projects, ${NATIONAL_QUEUE_DATA.medianWaitYears} median wait) — ${breakdown}.\n• **Live Federal Register Sync:** ${sync.matchedProjectsCount} of ${projects.length} tracked projects matched (${sync.feedCount} notices in feed).`,
+      reply: `**National Picture under BAAJA (${LAW_METADATA.publicLaw}):**\n\n• **Tracked Flagships:** ${projects.length} projects across ${uniqueStates} states — **${byImpact.accelerated}** potential acceleration, **${byImpact.protected}** permit-protected (Title IV), **${byImpact.newRules}** under §2107 computational load cost rules, and **${byImpact.benchmark}** 2026 benchmarks.\n• **U.S. Grid Queue (Berkeley Lab 2026):** **${NATIONAL_QUEUE_DATA.totalGW.toLocaleString()} GW** (~${NATIONAL_QUEUE_DATA.totalProjects.toLocaleString()} projects, ${NATIONAL_QUEUE_DATA.medianWaitYears} median wait) — ${breakdown}.\n• **Live Federal Register Sync:** ${sync.matchedProjectsCount} of ${projects.length} tracked projects matched (${sync.feedCount} notices in feed).`,
       mode: 'grounded',
       matchedProjects: ctx.topProjects.slice(0, 4).map((p) => ({
         id: p.id, name: p.name, states: p.states, impactType: p.impactType,

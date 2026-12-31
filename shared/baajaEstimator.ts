@@ -206,7 +206,7 @@ const SECTOR_PROFILES: Record<EstimatorSector, SectorProfile> = {
     defaultHeadline:
       'FERC backstop siting (§2101) and 2-year EIS ceilings unlock interstate grid review.',
     defaultNepaPathway: '1–2 Year Statutory EA/EIS Ceiling + FERC FPA §216 Backstop',
-    defaultBadge: { label: 'Permitting Accelerated', tone: 'teal' },
+    defaultBadge: { label: 'Potential acceleration', tone: 'teal' },
     nextDeadline: {
       dateLabel: 'Jun 1, 2027',
       label: 'FERC FPA §216 backstop siting & interregional planning rule',
@@ -374,7 +374,7 @@ const SECTOR_PROFILES: Record<EstimatorSector, SectorProfile> = {
     defaultHeadline:
       'Uncontested NRC licensing hearings eliminated (§1501) alongside 2-year NEPA caps.',
     defaultNepaPathway: 'NRC Technical Review + 1–2 Year EIS Cap (No Uncontested Hearing)',
-    defaultBadge: { label: 'NRC Licensing Accelerated', tone: 'teal' },
+    defaultBadge: { label: 'Potential NRC acceleration', tone: 'teal' },
     nextDeadline: {
       dateLabel: 'Jun 1, 2027',
       label: 'Agency NEPA implementing updates (§1501 hearing reform already active)',
@@ -452,7 +452,7 @@ const SECTOR_PROFILES: Record<EstimatorSector, SectorProfile> = {
     defaultHeadline:
       'FERC hydropower reform (§2231) and CWA §401 denial standards tighten licensing timelines.',
     defaultNepaPathway: '2-Year EIS Ceiling + Concurrent CWA §401 & ESA §7 Clocks',
-    defaultBadge: { label: 'Permitting Accelerated', tone: 'teal' },
+    defaultBadge: { label: 'Potential acceleration', tone: 'teal' },
     nextDeadline: {
       dateLabel: 'Jun 1, 2027',
       label: 'FERC rulemaking & agency NEPA implementing procedure updates',
@@ -497,7 +497,7 @@ const SECTOR_PROFILES: Record<EstimatorSector, SectorProfile> = {
     defaultHeadline:
       'Federal onshore renewable siting (§2213), 1–2 year NEPA caps, and ESA §7 alignment apply.',
     defaultNepaPathway: '1–2 Year Statutory EA/EIS Ceiling (§2213 Federal Land Siting)',
-    defaultBadge: { label: 'Permitting Accelerated', tone: 'teal' },
+    defaultBadge: { label: 'Potential acceleration', tone: 'teal' },
     nextDeadline: {
       dateLabel: 'Jun 1, 2027',
       label: 'DOI onshore permitting guidance & agency NEPA rule updates',
@@ -542,7 +542,7 @@ const SECTOR_PROFILES: Record<EstimatorSector, SectorProfile> = {
     defaultHeadline:
       'Hardrock mill-site certainty (§2215), 2-year EIS caps, and CWA/ESA reforms compress mine permitting.',
     defaultNepaPathway: '2-Year Statutory EIS Ceiling + §2215 Mill-Site Authorization',
-    defaultBadge: { label: 'Permitting Accelerated', tone: 'teal' },
+    defaultBadge: { label: 'Potential acceleration', tone: 'teal' },
     nextDeadline: {
       dateLabel: 'Jun 1, 2027',
       label: 'Agency NEPA procedure updates & DOI §2215 mill-site guidance',
@@ -620,7 +620,7 @@ const SECTOR_PROFILES: Record<EstimatorSector, SectorProfile> = {
     defaultHeadline:
       'CWA §401 denial standards, 2-year EIS ceilings, and remand-without-vacatur accelerate gas & LNG.',
     defaultNepaPathway: '1–2 Year Statutory EA/EIS Ceiling + CWA §401/§404 Reform',
-    defaultBadge: { label: 'Permitting Accelerated', tone: 'teal' },
+    defaultBadge: { label: 'Potential acceleration', tone: 'teal' },
     nextDeadline: {
       dateLabel: 'Jun 1, 2027',
       label: 'FERC & agency-wide NEPA procedure updates (CWA §401/§404 active now)',
@@ -960,7 +960,7 @@ export function evaluateBaajaProject(input: EstimatorInput): EstimatorResult {
       badge =
         sector === 'data-center-small'
           ? { label: 'ROW Streamlined · Excluded from §2107', tone: 'teal' }
-          : { label: 'ROW & CX Accelerated', tone: 'teal' };
+          : { label: 'Potential ROW acceleration', tone: 'teal' };
       headline = `Operating within an existing right-of-way pairs ESA §7 / NHPA §106 streamlining with ${profile.label} reforms.`;
       nepaPathway = 'Qualifying ROW / Categorical Exclusion or 1-Year EA Ceiling';
       timelineComparison = {

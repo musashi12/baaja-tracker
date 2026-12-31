@@ -214,11 +214,11 @@ export const IMPACT_META: Record<
   { label: string; shortLabel: string; color: string; description: string }
 > = {
   accelerated: {
-    label: 'Permitting Accelerated',
-    shortLabel: 'Accelerated',
+    label: 'Potential acceleration',
+    shortLabel: 'Potential acceleration',
     color: '#0F766E',
     description:
-      'Active reviews sped up by 1–2 yr NEPA caps, 150-day litigation limits, FERC siting (§2101), CWA §401/§404, ESA §7, or sector exclusions.',
+      'Active reviews potentially eligible for 1–2 yr NEPA ceilings, 150-day litigation limits, FERC siting (§2101), CWA §401/§404, ESA §7, or sector exclusions (agency implementing rules pending).',
   },
   protected: {
     label: 'Permit Protected (Title IV)',
